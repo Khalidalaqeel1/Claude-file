@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import type { z } from "zod";
-import { fieldErrors, MAX_FILE, MAX_FILES } from "../schemas";
+import { fieldErrors } from "../schemas";
 import { formSecret } from "./env";
 import { intakeStore, Unavailable, type Store } from "./store";
 
@@ -52,39 +52,28 @@ async function turnstileOk(token: unknown): Promise<boolean> {
   }
 }
 
-/** Decides a file's type from its bytes; the declared type and name are not trusted. */
-export function sniff(b: Uint8Array, name = ""): { mime: string; ext: string } | null {
-  const at = (i: number, ...s: number[]) => s.every((v, k) => b[i + k] === v);
-  if (at(0, 0x25, 0x50, 0x44, 0x46, 0x2d)) return { mime: "application/pdf", ext: "pdf" };
-  if (at(0, 0xff, 0xd8, 0xff)) return { mime: "image/jpeg", ext: "jpg" };
-  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return { mime: "image/png", ext: "png" };
-  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return { mime: "image/webp", ext: "webp" };
-  if (at(0, 0x50, 0x4b, 0x03, 0x04)) {
-    // A zip is only accepted when it carries a workbook and no macros.
-    const raw = Buffer.from(b).toString("latin1");
-    return raw.includes("xl/workbook.xml") && !raw.includes("vbaProject") ? { mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx" } : null;
-  }
-  // CSV has no signature: require the name, and text without control bytes or markup.
-  if (/\.csv$/i.test(name) && b.length > 0 && !b.some((c) => c < 9 || (c > 13 && c < 32)) && !/^\s*</.test(Buffer.from(b.subarray(0, 64)).toString("utf8").replace(/^\uFEFF/, "")))
-    return { mime: "text/csv", ext: "csv" };
-  return null;
-}
-
-export type Upload = { bytes: Uint8Array; mime: string; ext: string; filename: string };
 const bad = (status: number, error: string, fields?: Record<string, string>) => NextResponse.json({ ok: false, error, fields }, { status });
 
 /**
  * The single entry point for public submissions: origin → size → rate limit →
- * spam checks → file checks → schema → save. Error details stay in server logs.
+ * spam checks → schema → save. No attachments. Error details stay in server logs.
  */
+export const sameOrigin = (req: NextRequest) => {
+  const origin = req.headers.get("origin");
+  try {
+    return !!origin && new URL(origin).host === (req.headers.get("x-forwarded-host") ?? req.headers.get("host"));
+  } catch {
+    return false;
+  }
+};
+
 export async function handleIntake<S extends z.ZodType>(
   req: NextRequest, scope: string, schema: S,
-  save: (store: Store, data: z.output<S>, files: Upload[]) => Promise<string>,
+  save: (store: Store, data: z.output<S>) => Promise<string>,
 ) {
   try {
-    const origin = req.headers.get("origin");
-    if (!origin || new URL(origin).host !== req.headers.get("host")) return bad(403, "spam");
-    if (Number(req.headers.get("content-length") ?? Infinity) > MAX_FILE + 256 * 1024) return bad(413, "fileSize");
+    if (!sameOrigin(req)) return bad(403, "spam");
+    if (Number(req.headers.get("content-length") ?? Infinity) > 64 * 1024) return bad(413, "server");
 
     const store = intakeStore();
     if (!formSecret()) throw new Unavailable("FORM_SECRET is missing");
@@ -103,19 +92,9 @@ export async function handleIntake<S extends z.ZodType>(
     const parsed = schema.safeParse(payload);
     if (!parsed.success) return bad(422, "fix", fieldErrors(parsed.error));
 
-    const files = form.getAll("file").filter((x): x is File => x instanceof File && x.size > 0);
-    if (files.length > MAX_FILES) return bad(422, "fix", { file: "fileCount" });
-    if (files.reduce((n, x) => n + x.size, 0) > MAX_FILE) return bad(422, "fix", { file: "fileSize" });
-    const uploads: Upload[] = [];
-    for (const file of files) {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const kind = sniff(bytes, file.name);
-      if (!kind) return bad(422, "fix", { file: "fileType" });
-      const base = file.name.replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 100) || "document";
-      uploads.push({ bytes, ...kind, filename: `${base}.${kind.ext}` });
-    }
+    if (form.getAll("file").length) return bad(422, "server");
 
-    const id = await save(store, parsed.data, uploads);
+    const id = await save(store, parsed.data);
     return NextResponse.json({ ok: true, ref: id.slice(0, 8).toUpperCase() });
   } catch (e) {
     if (e instanceof Unavailable) return bad(503, "unavailable");

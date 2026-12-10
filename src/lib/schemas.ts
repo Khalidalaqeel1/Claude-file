@@ -1,19 +1,25 @@
 import { z } from "zod";
-import { latinDigits, toNumber } from "./calc";
+import { latinDigits } from "./calc";
 
 // Shared by the browser (early feedback) and the server (the authority).
 // Messages are keys into form.errors in the content files.
 
-export const CONSENT_VERSION = "1.0";
-export const PRODUCTS = ["coffee_beans", "cups", "dairy", "sweets_bakery"] as const;
-export const CATEGORIES = [...PRODUCTS, "other"] as const;
-export const UNITS = ["kg", "litre", "piece", "carton"] as const;
-/** Units that make sense for each product, default first. */
-export const PRODUCT_UNITS = { coffee_beans: ["kg", "carton"], cups: ["piece", "carton"], dairy: ["litre", "kg", "carton"], sweets_bakery: ["piece", "kg", "carton"] } as const;
+export const CONSENT_VERSION = "2.0";
+export const CATEGORIES = ["dairy", "eggs", "poultry"] as const;
+export const SECTORS = ["restaurant", "cafe", "factory"] as const;
+export const SPEND_BANDS = ["lt5k", "5k_20k", "gt20k", "unknown"] as const;
+export const UNITS = ["tray", "carton", "litre", "kg", "piece", "pack"] as const;
 export const CITIES = ["riyadh", "jeddah", "makkah", "madinah", "dammam", "khobar", "other"] as const;
-export const STAGES = ["new_lead", "contacted", "qualified", "invoice_received", "offer_presented", "active_member"] as const;
-export type Product = (typeof PRODUCTS)[number];
-export type Stage = (typeof STAGES)[number];
+export const INQUIRY_STATUSES = ["new", "contacted", "qualified", "won", "lost"] as const;
+export const ORDER_STATUSES = ["confirmed", "delivered", "cancelled"] as const;
+export const EVENT_KINDS = ["whatsapp_click", "whatsapp_inbound", "website_submission", "order_confirmed"] as const;
+export type Category = (typeof CATEGORIES)[number];
+export type Sector = (typeof SECTORS)[number];
+export type SpendBand = (typeof SPEND_BANDS)[number];
+export type Unit = (typeof UNITS)[number];
+
+export const isCategory = (v: unknown): v is Category => (CATEGORIES as readonly unknown[]).includes(v);
+export const isSector = (v: unknown): v is Sector => (SECTORS as readonly unknown[]).includes(v);
 
 /** Strips control characters and collapses whitespace on single-line text. */
 const clean = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").replace(/[ \t]+/g, " ").trim() : v);
@@ -23,109 +29,55 @@ export const text = (max: number) =>
 export const optionalText = (max: number) =>
   z.preprocess((v) => clean(v) || undefined, z.string().max(max, "tooLong").optional());
 
-const email = z.preprocess(
-  (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
-  z.string({ error: "required" }).min(1, "required").max(254, "email").regex(/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/, "email"),
-);
-
 /** 05XXXXXXXX, 5XXXXXXXX, 9665…, 009665… or +9665…, in any digits → +9665XXXXXXXX */
 export function normalizeMobile(v: string): string | null {
   const m = /^(?:\+?966|00966|0)?(5\d{8})$/.exec(latinDigits(v).replace(/[\s\-().]/g, ""));
   return m ? `+966${m[1]}` : null;
 }
+
+/** A WhatsApp sender id (digits, country code first) in the same form as stored phones. */
+export function normalizeWaId(v: string): string | null {
+  const d = latinDigits(v).replace(/\D/g, "");
+  return normalizeMobile(d) ?? (/^\d{8,15}$/.test(d) ? `+${d}` : null);
+}
+
 const mobile = z.string({ error: "required" }).trim().min(1, "required").transform((v, ctx) => {
   const n = normalizeMobile(v);
   if (!n) ctx.addIssue({ code: "custom", message: "mobile" });
   return n ?? "";
 });
 
-/** Any plausible phone: landline, unified 9200, or international. */
-const phone = z.string({ error: "required" }).trim().min(1, "required").transform((v, ctx) => {
-  const n = latinDigits(v).replace(/[\s\-().]/g, "");
-  if (!/^\+?\d{8,15}$/.test(n)) ctx.addIssue({ code: "custom", message: "phone" });
-  return normalizeMobile(n) ?? n;
-});
-
-const num = (min: number, max: number, int = false) =>
-  z.preprocess(
-    (v) => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? toNumber(v) : undefined),
-    z.number({ error: (i) => (i.input === undefined ? "required" : "number") })
-      .min(min, "number").max(max, "number")
-      .refine((n) => !int || Number.isInteger(n), "number"),
-  );
-
-const consent = z.literal(true, { error: "consent" });
 const locale = z.enum(["en", "ar"]).catch("ar");
+const tag = optionalText(200);
 
-const requirement = z.object({
-  product: z.enum(PRODUCTS),
-  brand: text(120),
-  monthly_qty: num(0.01, 10_000_000),
-  unit: z.enum(UNITS, { error: "required" }),
-}).refine((r) => (PRODUCT_UNITS[r.product] as readonly string[]).includes(r.unit), { path: ["unit"], message: "invalid" });
+/** Where a visitor came from. Bad values are dropped rather than failing a lead. */
+export const attribution = {
+  page: optionalText(300).catch(undefined),
+  product: z.enum(CATEGORIES).optional().catch(undefined),
+  sector: z.enum(SECTORS).optional().catch(undefined),
+  utm_source: tag.catch(undefined),
+  utm_medium: tag.catch(undefined),
+  utm_campaign: tag.catch(undefined),
+};
 
-/** The short sign-up: four fields. Saved as a new café lead; the rest is gathered on the call. */
-export const quickJoinSchema = z.object({
-  contact_name: text(160),
+/** The short website form. No account, no attachments. */
+export const leadSchema = z.object({
+  business_name: text(160),
   mobile,
-  cafe_name: text(160),
-  branches: num(1, 1000, true),
-  locale,
-});
-
-export const supplierQuickSchema = z.object({
-  contact_name: text(160),
-  mobile,
-  company_name: text(160),
-  brands: text(600),
-  locale,
-});
-
-export const contactQuickSchema = z.object({
-  name: text(160),
-  mobile,
-  message: text(4000),
-  locale,
-});
-
-export const cafeSchema = z.object({
-  cafe_name: text(160),
-  contact_name: text(160),
-  mobile,
-  email,
+  business_type: z.enum(SECTORS, { error: "required" }),
+  categories: z.array(z.enum(CATEGORIES), { error: "pickOne" }).min(1, "pickOne").transform((a) => [...new Set(a)]),
   city: z.enum(CITIES, { error: "required" }),
-  branches: num(1, 1000, true),
-  monthly_spend: num(1, 50_000_000),
-  current_supplier: text(300),
-  requirements: z.array(requirement).min(1, "pickOne").max(PRODUCTS.length)
-    .refine((r) => new Set(r.map((x) => x.product)).size === r.length, "invalid"),
-  consent,
+  quantity: optionalText(200),
   locale,
+  ...attribution,
 });
+export type Lead = z.output<typeof leadSchema>;
 
-export const supplierSchema = z.object({
-  company_name: text(160),
-  contact_name: text(160),
-  phone,
-  email,
-  categories: z.array(z.enum(CATEGORIES)).min(1, "pickOne").transform((a) => [...new Set(a)]),
-  brands: text(600),
-  coverage: text(600),
-  delivery: text(1000),
-  moq: text(600),
-  payment_terms: text(600),
-  consent,
-  locale,
-});
-
-export const contactSchema = z.object({
-  name: text(160),
-  email,
-  phone: z.preprocess((v) => (typeof v === "string" && v.trim() ? v : undefined), phone.optional()),
-  topic: z.enum(["cafe", "supplier", "press", "other"], { error: "required" }),
-  message: text(4000),
-  consent,
-  locale,
+export const clickSchema = z.object({
+  kind: z.literal("whatsapp_click"),
+  referrer: optionalText(300).catch(undefined),
+  session_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional().catch(undefined),
+  ...attribution,
 });
 
 export type FieldErrors = Record<string, string>;
@@ -134,8 +86,3 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
   for (const i of error.issues) out[i.path.join(".")] ??= /^[a-zA-Z]+$/.test(i.message) ? i.message : "invalid";
   return out;
 }
-
-export const MAX_FILE = 4 * 1024 * 1024;
-export const MAX_FILES = 5;
-/** Accepted file endings; the server decides the real type from the bytes. */
-export const FILE_EXTS = ["pdf", "jpg", "jpeg", "png", "webp", "xlsx", "csv"];

@@ -52,6 +52,13 @@ export function Phone({ number, locale }: { number?: string | null; locale: Loca
   );
 }
 
-/** Short sign-ups store "n/a" for an email they never asked for. */
-export const Email = ({ email }: { email?: string | null }) =>
-  email && email !== "n/a" ? <a className="link" dir="ltr" href={`mailto:${email}`}>{email}</a> : <span className="text-ink/50">—</span>;
+/** Opens the list behind a number. */
+export function Stat({ href, n, label, tone = "plain" }: { href: string; n: number | string; label: string; tone?: "plain" | "warn" | "good" }) {
+  const c = tone === "warn" ? "border-danger/40" : tone === "good" ? "border-forest" : "border-ink/15";
+  return (
+    <a href={href} className={`block rounded-[4px] border-s-4 ${c} bg-white px-5 py-4 transition-colors hover:bg-paper-2`}>
+      <span className="num block text-[2rem] leading-tight font-bold">{n}</span>
+      <span className="t-small text-ink/75">{label}</span>
+    </a>
+  );
+}

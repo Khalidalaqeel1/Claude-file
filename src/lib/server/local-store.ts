@@ -1,9 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { Tables } from "../types";
-import type { Bucket, Store, TableName } from "./store";
+import type { Store, TableName } from "./store";
 
 // Development stand-in for Supabase, so the product runs before a project exists.
 const ROOT = join(process.cwd(), ".local-data");
@@ -11,21 +11,21 @@ const FILE = join(ROOT, "db.json");
 type Data = Partial<Record<TableName, Record<string, unknown>[]>>;
 
 const DEFAULTS: Partial<Record<TableName, object>> = {
-  cafes: { stage: "new_lead", archived: false, next_action: null, next_action_on: null },
-  suppliers: { status: "new" },
-  contact_messages: { status: "new" },
+  customers: { business_name: null, business_type: null, city: null, first_channel: "website", first_campaign: null, phone_reviewed: false, archived: false, notes: null },
+  inquiries: { status: "new", categories: [], complete: false, handoff: false, wa_step: null, spend_band: null, quantity_note: null, city: null, business_type: null, locale: "ar" },
+  customer_orders: { status: "confirmed", total_sar: 0, notes: null, delivery_date: null },
+  replenishments: { active: true, interval_days: null, manual_date: null, last_delivery: null, last_contacted_on: null },
 };
+// Mirrors the foreign keys in the migration.
 const CASCADE: Partial<Record<TableName, [TableName, string][]>> = {
-  cafes: [["cafe_requirements", "cafe_id"], ["documents", "cafe_id"], ["activities", "cafe_id"]],
-  suppliers: [["documents", "supplier_id"]],
-};
-const RESTRICT: Partial<Record<TableName, [TableName, string][]>> = {
-  suppliers: [["quotations", "supplier_id"], ["agreements", "supplier_id"], ["orders", "supplier_id"], ["commissions", "supplier_id"]],
+  customers: [["inquiries", "customer_id"], ["wa_messages", "customer_id"], ["customer_orders", "customer_id"], ["order_items", "customer_id"], ["replenishments", "customer_id"]],
+  inquiries: [["wa_messages", "inquiry_id"]],
+  customer_orders: [["order_items", "order_id"]],
 };
 const SET_NULL: Partial<Record<TableName, [TableName, string][]>> = {
-  cafes: [["orders", "cafe_id"]],
-  quotations: [["agreements", "quotation_id"]],
-  agreements: [["orders", "agreement_id"], ["commissions", "agreement_id"]],
+  customers: [["events", "customer_id"]],
+  inquiries: [["events", "inquiry_id"]],
+  customer_orders: [["events", "order_id"]],
 };
 
 let chain: Promise<unknown> = Promise.resolve();
@@ -47,8 +47,16 @@ async function save(d: Data) {
   await writeFile(FILE + ".tmp", JSON.stringify(d, null, 2));
   await rename(FILE + ".tmp", FILE);
 }
-export const localFilePath = (bucket: Bucket, path: string) => join(ROOT, bucket, path);
 const hits = new Map<string, { start: number; n: number }>();
+
+function drop(d: Data, table: TableName, ids: Set<string>) {
+  for (const [t, k] of CASCADE[table] ?? []) {
+    const gone = new Set((d[t] ?? []).filter((r) => ids.has(r[k] as string)).map((r) => r.id as string));
+    if (gone.size) drop(d, t, gone);
+  }
+  for (const [t, k] of SET_NULL[table] ?? []) for (const r of d[t] ?? []) if (ids.has(r[k] as string)) r[k] = null;
+  d[table] = (d[table] ?? []).filter((r) => !ids.has(r.id as string));
+}
 
 export const localStore: Store = {
   async list(table, opts = {}) {
@@ -66,14 +74,10 @@ export const localStore: Store = {
     locked(async () => {
       const d = await load();
       const now = new Date().toISOString();
-      const made = rows.map((r) => {
-        const row: Record<string, unknown> = { id: randomUUID(), created_at: now, updated_at: now, ...DEFAULTS[table], ...r };
-        if (table === "commissions") {
-          const c = row as unknown as Tables["commissions"];
-          row.amount = Math.round(c.base_amount * c.rate_pct) / 100;
-        }
-        return row;
-      });
+      const made = rows.map((r) => ({ id: randomUUID(), created_at: now, updated_at: now, ...DEFAULTS[table], ...r }));
+      for (const m of made as Partial<Tables["replenishments"]>[])
+        if (table === "replenishments" && (d.replenishments ?? []).some((r) => r.customer_id === m.customer_id && r.product_name === m.product_name))
+          throw Object.assign(new Error("duplicate"), { code: "23505" });
       d[table] = [...(d[table] ?? []), ...made] as never;
       await save(d);
       return made as never;
@@ -84,30 +88,14 @@ export const localStore: Store = {
       const row = (d[table] ?? []).find((r) => r.id === id);
       if (!row) throw new Error(`update ${table}: no row`);
       Object.assign(row, patch, { updated_at: new Date().toISOString() });
-      if (table === "commissions") row.amount = Math.round(Number(row.base_amount) * Number(row.rate_pct)) / 100;
       await save(d);
     }),
   remove: (table, id) =>
     locked(async () => {
       const d = await load();
-      for (const [t, k] of RESTRICT[table] ?? [])
-        if ((d[t] ?? []).some((r) => r[k] === id)) throw Object.assign(new Error("in use"), { code: "23503" });
-      for (const [t, k] of CASCADE[table] ?? []) d[t] = (d[t] ?? []).filter((r) => r[k] !== id);
-      for (const [t, k] of SET_NULL[table] ?? []) for (const r of d[t] ?? []) if (r[k] === id) r[k] = null;
-      d[table] = (d[table] ?? []).filter((r) => r.id !== id);
+      drop(d, table, new Set([id]));
       await save(d);
     }),
-  async putFile(bucket, path, bytes) {
-    const p = localFilePath(bucket, path);
-    await mkdir(dirname(p), { recursive: true });
-    await writeFile(p, bytes, { flag: "wx" });
-  },
-  async removeFiles(bucket, paths) {
-    await Promise.all(paths.map((p) => rm(localFilePath(bucket, p), { force: true })));
-  },
-  async signedUrl() {
-    return null;
-  },
   async hitRateLimit(key, limit, windowSeconds) {
     const now = Date.now();
     const h = hits.get(key);

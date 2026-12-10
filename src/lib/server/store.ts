@@ -7,7 +7,6 @@ import { isLocalMode, supabaseEnv } from "./env";
 import { localStore } from "./local-store";
 
 export type TableName = keyof Tables;
-export type Bucket = "invoices" | "catalogues";
 
 export interface Store {
   list<T extends TableName>(table: T, opts?: { eq?: Partial<Tables[T]>; order?: keyof Tables[T] & string; asc?: boolean }): Promise<Tables[T][]>;
@@ -15,10 +14,6 @@ export interface Store {
   insert<T extends TableName>(table: T, rows: Partial<Tables[T]>[]): Promise<Tables[T][]>;
   update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>): Promise<void>;
   remove<T extends TableName>(table: T, id: string): Promise<void>;
-  putFile(bucket: Bucket, path: string, bytes: Uint8Array, mime: string): Promise<void>;
-  removeFiles(bucket: Bucket, paths: string[]): Promise<void>;
-  /** Short-lived link, or null in local mode where bytes are streamed instead. */
-  signedUrl(bucket: Bucket, path: string, filename: string): Promise<string | null>;
   hitRateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean>;
 }
 
@@ -61,20 +56,6 @@ function fromSupabase(sb: SupabaseClient): Store {
     async remove(table, id) {
       const { error } = await sb.from(table).delete().eq("id", id);
       fail(`remove ${table}`, error);
-    },
-    async putFile(bucket, path, bytes, mime) {
-      const { error } = await sb.storage.from(bucket).upload(path, bytes, { contentType: mime, upsert: false });
-      fail("upload", error);
-    },
-    async removeFiles(bucket, paths) {
-      if (!paths.length) return;
-      const { error } = await sb.storage.from(bucket).remove(paths);
-      fail("remove files", error);
-    },
-    async signedUrl(bucket, path, filename) {
-      const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 60, { download: filename });
-      fail("sign", error);
-      return data!.signedUrl;
     },
     async hitRateLimit(key, limit, windowSeconds) {
       const { data, error } = await sb.rpc("hit_rate_limit", { p_key: key, p_limit: limit, p_window_seconds: windowSeconds });

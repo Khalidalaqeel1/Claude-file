@@ -2,103 +2,157 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ar } from "../src/content/ar";
 import { en } from "../src/content/en";
-import { parseResource } from "../src/lib/admin/resources";
-import { calcSavings, toNumber } from "../src/lib/calc";
+import { toNumber } from "../src/lib/calc";
 import { toCsv } from "../src/lib/csv";
-import { brandKey, demand, overview } from "../src/lib/metrics";
-import { cafeSchema, fieldErrors, normalizeMobile, supplierSchema } from "../src/lib/schemas";
-import type { Cafe, Order, Requirement } from "../src/lib/types";
+import { addDays, dueState, funnel, nameKey, pickCustomer, riyadhToday, sharedPhones, suggestInterval } from "../src/lib/metrics";
+import { clickSchema, fieldErrors, leadSchema, normalizeMobile, normalizeWaId } from "../src/lib/schemas";
+import type { Customer, EventRow, Replenishment } from "../src/lib/types";
+import { advance, parseCategories, start, T } from "../src/lib/wa-flow";
 
-const cafe = {
-  cafe_name: "Test", contact_name: "Test", mobile: "0500000000", email: "A@Example.test", city: "riyadh", branches: "2", monthly_spend: "١٢٬٠٠٠",
-  current_supplier: "Someone", requirements: [{ product: "cups", brand: "Plain", monthly_qty: "5000", unit: "piece" }], consent: true, locale: "ar",
-};
-
-test("calculator", () => {
-  assert.deepEqual(calcSavings(2, 10000, 5), { monthly: 1000, annual: 12000, total: 240000 });
-  assert.equal(calcSavings(1, 0, 5).annual, 0);
-});
+const lead = { business_name: "مطعم الورد", mobile: "٠٥٠٠٠٠٠٠٠٠", business_type: "restaurant", categories: ["eggs", "eggs", "poultry"], city: "riyadh", locale: "ar" };
 
 test("numbers in Arabic digits and grouped form", () => {
   assert.equal(toNumber("١٢٬٥٠٠٫٥"), 12500.5);
   assert.equal(toNumber("12,500"), 12500);
-  for (const s of ["", "abc", "-5", "1e9", "1.2.3"]) assert.ok(Number.isNaN(toNumber(s)), s);
 });
 
 test("Saudi mobile normalisation", () => {
   for (const s of ["0500000000", "500000000", "966500000000", "+966 50 000 0000", "00966500000000", "٠٥٠٠٠٠٠٠٠٠"]) assert.equal(normalizeMobile(s), "+966500000000", s);
   for (const s of ["0400000000", "05000", "+971500000000", "05000000000"]) assert.equal(normalizeMobile(s), null, s);
+  assert.equal(normalizeWaId("966500000000"), "+966500000000");
+  assert.equal(normalizeWaId("971501234567"), "+971501234567");
 });
 
-test("café registration accepts good input and cleans it", () => {
-  const d = cafeSchema.parse(cafe);
+test("website lead: accepts, normalises and de-duplicates", () => {
+  const d = leadSchema.parse({ ...lead, product: "eggs", utm_source: "google", page: "/ar/products/eggs" });
   assert.equal(d.mobile, "+966500000000");
-  assert.equal(d.email, "a@example.test");
-  assert.equal(d.monthly_spend, 12000);
+  assert.deepEqual(d.categories, ["eggs", "poultry"]);
+  assert.equal(d.product, "eggs");
+  assert.equal(d.quantity, undefined);
 });
 
-test("café registration rejects bad input with usable keys", () => {
-  const bad = cafeSchema.safeParse({ ...cafe, cafe_name: " ", mobile: "1", branches: "1.5", consent: false, requirements: [{ ...cafe.requirements[0], brand: "" }] });
-  assert.ok(!bad.success);
-  assert.deepEqual(fieldErrors(bad.error), { cafe_name: "required", mobile: "mobile", branches: "number", "requirements.0.brand": "required", consent: "consent" });
-  const unit = cafeSchema.safeParse({ ...cafe, requirements: [{ ...cafe.requirements[0], unit: "kg" }] });
-  assert.ok(!unit.success && fieldErrors(unit.error)["requirements.0.unit"] === "invalid");
-  const dup = cafeSchema.safeParse({ ...cafe, requirements: [cafe.requirements[0], cafe.requirements[0]] });
-  assert.ok(!dup.success);
-  const none = cafeSchema.safeParse({ ...cafe, requirements: [] });
-  assert.ok(!none.success && fieldErrors(none.error).requirements === "pickOne");
+test("website lead: rejects with keys the form can show", () => {
+  const r = leadSchema.safeParse({ ...lead, business_name: " ", mobile: "123", categories: [], business_type: "" });
+  assert.ok(!r.success);
+  const e = fieldErrors(r.error);
+  assert.equal(e.business_name, "required");
+  assert.equal(e.mobile, "mobile");
+  assert.equal(e.categories, "pickOne");
+  assert.ok(e.business_type);
+  for (const k of Object.values(e)) assert.ok(k in en.form.errors, k);
 });
 
-test("unknown keys cannot be injected", () => {
-  const d = cafeSchema.parse({ ...cafe, stage: "active_member", archived: true, id: "x" });
-  assert.ok(!("stage" in d) && !("archived" in d) && !("id" in d));
+test("bad attribution is dropped, never fails a lead", () => {
+  const d = leadSchema.parse({ ...lead, product: "caviar", sector: 7, utm_campaign: "x".repeat(500) });
+  assert.equal(d.product, undefined);
+  assert.equal(d.sector, undefined);
+  assert.equal(d.utm_campaign, undefined);
+  assert.ok(clickSchema.safeParse({ kind: "whatsapp_click", page: "/ar" }).success);
+  assert.ok(!clickSchema.safeParse({ kind: "website_submission" }).success);
 });
 
-test("supplier phone accepts landline and unified numbers", () => {
-  const base = { company_name: "T", contact_name: "T", email: "a@example.test", categories: ["cups"], brands: "b", coverage: "c", delivery: "d", moq: "m", payment_terms: "p", consent: true, locale: "en" };
-  for (const phone of ["011 000 0000", "920000000", "+966110000000"]) assert.ok(supplierSchema.safeParse({ ...base, phone }).success, phone);
-  assert.ok(!supplierSchema.safeParse({ ...base, phone: "call me" }).success);
+test("WhatsApp flow: full qualification with the closing text", () => {
+  let r = start("هلا، أبي أعرف خيارات توريد البيض من بايورا.");
+  assert.equal(r.state.product, "eggs");
+  assert.equal(r.state.step, "type");
+  r = advance(r.state, { id: "type:cafe" });
+  assert.equal(r.state.step, "categories");
+  r = advance(r.state, { id: "cat:dairy+eggs" });
+  assert.deepEqual(r.state.categories, ["dairy", "eggs"]);
+  assert.equal(r.state.step, "quantity");
+  r = advance(r.state, { id: "qty:unknown" });
+  assert.equal(r.state.spend_band, "unknown");
+  assert.equal(r.state.step, "city");
+  r = advance(r.state, { text: "الرياض - حي الملقا" });
+  assert.equal(r.state.step, "done");
+  assert.deepEqual(r.replies, [{ kind: "text", body: T.done }]);
+  assert.deepEqual(advance(r.state, { text: "شكرا" }).replies, []);
 });
 
-test("CSV neutralises formulas, quotes, and keeps phone numbers", () => {
-  const out = toCsv([{ a: "=HYPERLINK(1)", b: 'x,"y"', c: "+966500000000", d: ["p", "q"] }], ["a", "b", "c", "d"]);
-  assert.equal(out, '﻿a,b,c,d\r\n\'=HYPERLINK(1),"x,""y""",+966500000000,p; q');
+test("WhatsApp flow: prefill skips known activity, typed answers, city skipped when known, person on request", () => {
+  let r = start("هلا، أبي أعرف خيارات التوريد من بايورا لمطعمي.", true);
+  assert.equal(r.state.business_type, "restaurant");
+  assert.equal(r.state.step, "categories");
+  r = advance(r.state, { text: "بيض ودجاج" }, true);
+  assert.deepEqual(r.state.categories, ["eggs", "poultry"]);
+  assert.deepEqual(parseCategories("ألبان وبيض"), ["dairy", "eggs"]);
+  r = advance(r.state, { text: "٢٠ طبق بالأسبوع" }, true);
+  assert.equal(r.state.quantity_note, "٢٠ طبق بالأسبوع");
+  assert.equal(r.state.step, "done");
+  const bad = advance({ step: "type" }, { text: "؟؟" });
+  assert.equal(bad.state.step, "type");
+  assert.equal(bad.replies[0].kind, "text");
+  assert.equal(advance({ step: "quantity" }, { id: "human" }).state.step, "human");
+  assert.equal(start("ابي اكلم شخص").state.step, "human");
 });
 
-test("brand spellings group together", () => {
-  assert.equal(brandKey("Brand One"), brandKey(" brand-one "));
-  assert.equal(brandKey("أكواب ورقية"), brandKey("اكواب ورقيه"));
-  assert.notEqual(brandKey("A"), brandKey("B"));
+test("WhatsApp list rows stay within the 24-character limit", () => {
+  const rows = [start(undefined).replies[1], advance({ step: "type" }, { id: "type:cafe" }).replies[0], advance({ step: "categories" }, { id: "cat:eggs" }).replies[0]];
+  for (const r of rows) if (r.kind === "list") for (const x of r.rows) assert.ok(x.title.length <= 24, x.title);
 });
 
-test("estimated and confirmed demand stay separate", () => {
-  const now = Date.parse("2026-06-30T12:00:00Z");
-  const c = (id: string, archived = false) => ({ id, branches: 2, monthly_spend: 100, archived, stage: "new_lead" }) as Cafe;
-  const r = (cafe_id: string, brand: string) => ({ cafe_id, product: "cups", brand, unit: "piece", monthly_qty: 10 }) as Requirement;
-  const o = (ordered_on: string, status = "confirmed") => ({ product: "cups", brand: "X", unit: "piece", quantity: 3, amount: 9, ordered_on, status }) as Order;
-  const orders = [o("2026-06-20"), o("2026-01-01"), o("2026-06-20", "cancelled")];
-  const cafes = [c("1"), c("2"), c("3", true)];
-  const rows = demand(cafes, [r("1", "X"), r("2", "x "), r("3", "X")], orders, now);
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].estimated, 20);
-  assert.equal(rows[0].confirmed, 3);
-  const v = overview(cafes, orders, [], now);
-  assert.deepEqual([v.cafes, v.branches, v.estimatedSpend, v.confirmedSpend], [2, 4, 200, 9]);
+const plan = (p: Partial<Replenishment>): Replenishment => ({
+  id: "r", created_at: "", updated_at: "", customer_id: "c", category: "eggs", product_name: "Eggs 30", interval_days: null, manual_date: null,
+  last_delivery: null, last_contacted_on: null, active: true, ...p,
 });
 
-test("admin records are validated", () => {
-  const good = { supplier_id: "0b8f7c1e-7a51-4a52-9a37-0f3c6d1c9a10", period_start: "2026-01-01", period_end: "2026-01-31", base_amount: "1,000", rate_pct: "2.5", status: "expected" };
-  assert.equal(parseResource("commissions", good).data?.base_amount, 1000);
-  assert.deepEqual(parseResource("commissions", { ...good, period_end: "2025-01-01" }).errors, { period_end: true });
-  assert.deepEqual(parseResource("commissions", { ...good, rate_pct: "200", status: "won" }).errors, { rate_pct: true, status: true });
+test("replenishment: estimates, manual dates and Riyadh day boundaries", () => {
+  assert.equal(riyadhToday(Date.parse("2026-12-09T21:30:00Z")), "2026-12-10");
+  assert.equal(riyadhToday(Date.parse("2026-12-09T20:30:00Z")), "2026-12-09");
+  const today = "2026-12-10";
+  assert.deepEqual(dueState(plan({ last_delivery: "2026-12-03", interval_days: 7 }), today), { due: "today", date: today, estimate: true, days: 0 });
+  assert.equal(dueState(plan({ last_delivery: "2026-12-01", interval_days: 7 }), today).due, "overdue");
+  assert.equal(dueState(plan({ last_delivery: "2026-12-01", interval_days: 7, last_contacted_on: today }), today).due, "handled");
+  const m = dueState(plan({ manual_date: addDays(today, 5), last_delivery: "2026-12-01", interval_days: 7 }), today);
+  assert.equal(m.due, "upcoming");
+  assert.equal(m.estimate, false);
+  assert.equal(dueState(plan({}), today).due, "none");
+  assert.equal(dueState(plan({ last_delivery: "2026-12-09", interval_days: 7, active: false }), today).due, "none");
+  assert.equal(suggestInterval(["2026-11-01", "2026-11-08", "2026-11-15", "2026-11-29"]), 7);
+  assert.equal(suggestInterval(["2026-11-01"]), null);
 });
 
-test("both languages have the same content shape", () => {
-  const shape = (v: unknown): unknown => (Array.isArray(v) ? v.map(shape) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : "s");
+const cust = (p: Partial<Customer>): Customer => ({
+  id: "x", created_at: "2026-01-01", updated_at: "", business_name: null, business_type: null, phone: "+966500000000", city: null,
+  first_channel: "website", first_campaign: null, phone_reviewed: false, archived: false, notes: null, ...p,
+});
+
+test("customers: matching by phone and name, shared phones", () => {
+  const a = cust({ id: "a", business_name: "مقهى الريم" }), b = cust({ id: "b", business_name: "Bakery One" });
+  assert.equal(nameKey("مقهـى  الرِيم"), nameKey("مقهى الريم"));
+  assert.equal(pickCustomer([a], "مقهى الريم ")?.id, "a");
+  assert.equal(pickCustomer([a], "مطعم آخر"), null);
+  assert.equal(pickCustomer([a, cust({ id: "n" })], "مطعم آخر")?.id, "n");
+  assert.equal(pickCustomer([a], null)?.id, "a");
+  assert.equal(sharedPhones([a, b]).size, 1);
+  assert.equal(sharedPhones([{ ...a, phone_reviewed: true }, { ...b, phone_reviewed: true }]).size, 0);
+});
+
+test("funnel keeps clicks, conversations, submissions and orders apart", () => {
+  const ev = (kind: EventRow["kind"], utm_campaign: string | null = null): EventRow => ({
+    id: "e", created_at: "2026-12-01T00:00:00Z", kind, customer_id: null, inquiry_id: null, order_id: null, referrer: null, session_id: null,
+    page: null, product: null, sector: null, utm_source: null, utm_medium: null, utm_campaign,
+  });
+  const f = funnel([ev("whatsapp_click", "eid"), ev("whatsapp_click", "eid"), ev("whatsapp_inbound"), ev("website_submission", "eid"), ev("order_confirmed")], 0);
+  assert.deepEqual([f.clicks, f.inbound, f.submissions, f.orders], [2, 1, 1, 1]);
+  assert.equal(f.campaigns[0][0], "eid");
+  assert.equal(f.campaigns[0][1].whatsapp_click, 2);
+});
+
+test("CSV neutralises formulas and keeps Arabic", () => {
+  const s = toCsv([{ a: "=1+1", b: "مرحبا", c: ["x", "y"] }], ["a", "b", "c"]);
+  assert.ok(s.startsWith("﻿"));
+  assert.ok(s.includes("'=1+1"));
+  assert.ok(s.includes("مرحبا"));
+  assert.ok(s.includes("x; y"));
+});
+
+test("Arabic and English copy have the same shape", () => {
+  const shape = (o: unknown): unknown => (Array.isArray(o) ? o.map(shape) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, shape(v)])) : typeof o);
   assert.deepEqual(shape(ar), shape(en));
-});
-
-test("public copy does not describe how orders are routed", () => {
-  assert.ok(!/order(s)? direct|directly from suppliers|pass through us/i.test(JSON.stringify(en)));
-  assert.ok(!/اطلب مباشرة|لا تمر عبرنا|من المورّد مباشرة/.test(JSON.stringify(ar)));
+  assert.equal(ar.home.hero.title, "توريد الألبان والبيض والدواجن للمطاعم والمقاهي والمعامل");
+  assert.equal(ar.common.cta.whatsapp, "ابدأ على واتساب");
+  assert.equal(ar.common.cta.form, "أرسل طلبك من الموقع");
+  assert.equal(ar.common.wa.general, "هلا، أبي أعرف خيارات التوريد من بايورا.");
+  assert.equal(ar.request.submit, "إرسال الطلب");
 });

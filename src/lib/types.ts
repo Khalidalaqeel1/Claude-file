@@ -1,28 +1,34 @@
-import type { Product, Stage } from "./schemas";
+import type { Category, EVENT_KINDS, INQUIRY_STATUSES, ORDER_STATUSES, Sector, SpendBand, Unit } from "./schemas";
 
 type Base = { id: string; created_at: string };
-type Category = Product | "other";
-type Unit = "kg" | "litre" | "piece" | "carton";
-type Consent = { locale: "en" | "ar"; consent_at: string; consent_version: string };
+type Touched = { updated_at: string };
+type Attribution = { page: string | null; product: Category | null; sector: Sector | null; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null };
+export type Channel = "website" | "whatsapp" | "manual";
+export type WaStep = "type" | "categories" | "quantity" | "city" | "done" | "human";
 
-export type Cafe = Base & Consent & {
-  cafe_name: string; contact_name: string; mobile: string; email: string; city: string; branches: number; monthly_spend: number;
-  current_supplier: string | null; stage: Stage; archived: boolean; next_action: string | null; next_action_on: string | null;
+export type Customer = Base & Touched & {
+  business_name: string | null; business_type: Sector | null; phone: string; city: string | null;
+  first_channel: Channel; first_campaign: string | null; phone_reviewed: boolean; archived: boolean; notes: string | null;
 };
-export type Requirement = Base & { cafe_id: string; product: Product; brand: string; monthly_qty: number; unit: Unit };
-export type Supplier = Base & Consent & {
-  company_name: string; contact_name: string; phone: string; email: string; categories: Category[]; brands: string; coverage: string;
-  delivery: string; moq: string; payment_terms: string; status: "new" | "in_review" | "approved" | "declined";
+export type Inquiry = Base & Touched & Attribution & {
+  customer_id: string; channel: Channel; status: (typeof INQUIRY_STATUSES)[number]; business_type: Sector | null; categories: Category[];
+  spend_band: SpendBand | null; quantity_note: string | null; city: string | null; complete: boolean; wa_step: WaStep | null; handoff: boolean;
+  locale: "en" | "ar"; consent_version: string | null;
 };
-export type Message = Base & Consent & { name: string; email: string; phone: string | null; topic: string; message: string; status: "new" | "handled" };
-export type Doc = Base & { cafe_id: string | null; supplier_id: string | null; bucket: "invoices" | "catalogues"; path: string; filename: string; mime: string; size: number };
-export type Activity = Base & { cafe_id: string; kind: "note" | "stage"; body: string; author: string };
-export type Quotation = Base & { supplier_id: string; product: Category; brand: string; unit: Unit; unit_price: number; min_qty: number | null; payment_terms: string | null; valid_until: string | null; status: string; notes: string | null };
-export type Agreement = Base & { supplier_id: string; quotation_id: string | null; title: string; product: Category; brand: string; unit: Unit; unit_price: number; commission_pct: number; starts_on: string; ends_on: string | null; status: string; notes: string | null };
-export type Order = Base & { cafe_id: string | null; supplier_id: string; agreement_id: string | null; product: Category; brand: string; quantity: number; unit: Unit; amount: number; ordered_on: string; reference: string | null; status: "confirmed" | "delivered" | "cancelled" };
-export type Commission = Base & { supplier_id: string; agreement_id: string | null; period_start: string; period_end: string; base_amount: number; rate_pct: number; amount: number; status: "expected" | "invoiced" | "paid"; notes: string | null };
+export type WaMessage = Base & { inquiry_id: string; customer_id: string; direction: "in" | "out"; body: string; wa_id: string | null };
+export type CustomerOrder = Base & Touched & {
+  customer_id: string; reference: string; status: (typeof ORDER_STATUSES)[number]; delivery_date: string | null; total_sar: number; notes: string | null;
+};
+export type OrderItem = Base & { order_id: string; customer_id: string; category: Category; product_name: string; quantity: number; unit: Unit };
+export type Replenishment = Base & Touched & {
+  customer_id: string; category: Category; product_name: string; interval_days: number | null; manual_date: string | null;
+  last_delivery: string | null; last_contacted_on: string | null; active: boolean;
+};
+export type EventRow = Base & Attribution & {
+  kind: (typeof EVENT_KINDS)[number]; customer_id: string | null; inquiry_id: string | null; order_id: string | null; referrer: string | null; session_id: string | null;
+};
 
 export type Tables = {
-  cafes: Cafe; cafe_requirements: Requirement; suppliers: Supplier; contact_messages: Message; documents: Doc; activities: Activity;
-  quotations: Quotation; agreements: Agreement; orders: Order; commissions: Commission;
+  customers: Customer; inquiries: Inquiry; wa_messages: WaMessage; customer_orders: CustomerOrder; order_items: OrderItem;
+  replenishments: Replenishment; events: EventRow;
 };
