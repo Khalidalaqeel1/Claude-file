@@ -1,6 +1,6 @@
 # BUYORA
 
-Bilingual (Arabic RTL, English LTR) site, registration flows, and internal dashboard for BUYORA, a Riyadh group purchasing organization. Categories: coffee beans, cups, milk and dairy, sweets and bakery.
+Arabic-first (RTL, with English LTR) B2B procurement and lead management for food businesses in Riyadh: restaurants, cafés and food production facilities. Categories: milk and dairy, eggs, poultry.
 
 Next.js 16, TypeScript, Tailwind CSS 4, Framer Motion, Lucide, Supabase.
 
@@ -11,65 +11,66 @@ npm install
 npm run dev -- -p 3240
 ```
 
-No Supabase project is needed for development. Submissions are stored in `.local-data/`. `/admin` opens with any email and the `LOCAL_ADMIN_PASSWORD` in `.env.local`. Both are disabled in production builds.
+No Supabase project is needed for development: data goes to `.local-data/`. `/admin` opens with any email and the `LOCAL_ADMIN_PASSWORD` (12+ characters) in `.env.local`. Both are disabled in production builds.
 
 | Command | What it checks |
 | --- | --- |
 | `npm run typecheck` | Types |
-| `npm test` | Validation, calculator, CSV, demand aggregation, content parity |
-| `npm run test:db` | Applies the migration to an in-process Postgres and tests the access rules |
+| `npm test` | Lead validation, WhatsApp reply flow, replenishment dates (Asia/Riyadh), customer matching, funnel, CSV, Arabic/English parity |
+| `npm run test:db` | Applies the migrations to an in-process Postgres and tests the access rules |
 | `npm run build` | Production build |
+
+## How a lead arrives
+
+| Channel | Path | Event recorded |
+| --- | --- | --- |
+| WhatsApp button on the site | Opens `wa.me` with a ready message (product or sector specific). On a computer, a dialog offers WhatsApp Web or a QR code. | `whatsapp_click` (page, product, sector, campaign) |
+| WhatsApp conversation | `/api/whatsapp/webhook`: automated questions (activity → products → monthly quantity/spend → city if unknown), with "talk to a person" at every step | `whatsapp_inbound` |
+| Website form | `/[locale]/request`, keeps `?product=` / `?sector=` from the page the visitor came from | `website_submission` |
+| Confirmed order | Entered by staff on the customer's profile | `order_confirmed` |
+
+A click is not a conversation: WhatsApp does not tell us who clicked, so campaign attribution for WhatsApp is counted on clicks. Unfinished conversations stay visible to staff.
+
+Without `NEXT_PUBLIC_WHATSAPP_NUMBER`, every WhatsApp button opens the website form instead.
 
 ## Deploy
 
 ### 1. Supabase
 
-1. Create a project. Choose the region after checking Saudi data-protection (PDPL) requirements for where personal data may be stored.
-2. SQL Editor: run `supabase/migrations/0001_init.sql` once. It creates the tables, row level security, and two private buckets (`invoices`, `catalogues`).
-3. Authentication → Sign In / Providers: **turn off new user sign-ups**. Keep email sign-in on.
-4. Authentication → Users → Add user: create each staff member with a strong password.
-5. Grant each of them access (an account without this row sees nothing):
+1. Create a project (check PDPL requirements for the region).
+2. SQL Editor: run `supabase/migrations/0001_init.sql`, then `0002_procurement.sql`.
+3. Authentication: turn off new user sign-ups; add each staff member; grant access:
 
    ```sql
    insert into public.admin_users (user_id, email)
    select id, email from auth.users where email = 'person@your-domain';
    ```
 
-   To revoke access, delete that row.
-
-### 2. Vercel
-
-Push this folder to a private Git repository, import it in Vercel, and set these variables (Production, and Preview against a *separate* Supabase project):
+### 2. Hosting variables
 
 | Variable | Value |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Final origin, no trailing slash |
-| `SUPABASE_URL` | Project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Publishable (or legacy anon) key |
-| `SUPABASE_SECRET_KEY` | Secret (or legacy service_role) key. Mark as sensitive. |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | From the Supabase project |
 | `FORM_SECRET` | 32+ random characters |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional. Shown only when set. |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional Cloudflare Turnstile. Recommended at launch. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Business number, digits with country code (9665…). Rebuild after changing. |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | WhatsApp Cloud API, for the automated reply |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional Cloudflare Turnstile |
 
-Never set `LOCAL_ADMIN_PASSWORD` on Vercel. Redeploy after changing any `NEXT_PUBLIC_` value.
+In Meta's app settings, set the webhook to `https://<site>/api/whatsapp/webhook` with the same verify token, and subscribe to `messages`. `/admin/settings` shows which values are set.
 
-### 3. Verify on the live URL
+## Admin
 
-- Register a test café with an invoice, then find it in `/admin`, download the file, and erase the record.
-- In Supabase, confirm both buckets show as private.
-- Open `/admin/export/cafes` signed out. It must return 401.
+Overview (every number opens its list) · Customers & requests (search by name or any mobile format, filters, shared-phone review: merge or keep separate) · Confirmed orders · Replenishment (overdue / due today / upcoming, Asia/Riyadh) · Settings.
 
-## How it is protected
+Customer estimates (spend band, quantity notes) are always labelled estimates and never added to confirmed totals. Marking an order delivered updates replenishment for each item; the next date is an estimate from the interval unless staff set a date.
 
-- **Public visitors** have no database or storage access. Forms go through `/api/*`, which checks origin, size, rate limit, honeypot, signed timing token, optional Turnstile, and file bytes, then validates with the shared Zod schema (`src/lib/schemas.ts`).
-- **Rate limits**: 12 submissions per hour per form and 8 sign-in attempts per 15 minutes, per address, stored as a salted hash.
-- **Staff** read and write with their own session, so row level security applies. Every page, action, and route also calls `requireAdmin()` or `currentAdmin()`.
-- **Files** are private, randomly named, limited to 5 files and 4 MB in total (under Vercel's request limit), and downloaded through 60-second links.
-- **The secret key** is used only for form intake and sign-in rate limiting, server side.
+## Content still to confirm
 
-## Estimated versus confirmed
-
-Requirements come from registrations and are always estimates (hatched). Orders are entered by staff after confirmation (solid). `src/lib/metrics.ts` never adds the two together, and never adds different units together.
+- Product pack sizes: add confirmed formats to `formats` in `src/content/{ar,en}.ts`. Until then product pages say sizes are confirmed in the conversation.
+- Product photos: put `dairy`, `eggs`, `poultry` (`.webp`, `.jpg` or `.png`) in `public/images/products/`; they replace the drawings automatically.
+- Delivery coverage is stated as Riyadh.
 
 ## Where things are
 
@@ -77,16 +78,9 @@ Requirements come from registrations and are always estimates (hatched). Orders 
 | --- | --- |
 | `src/content/en.ts`, `ar.ts` | All public text |
 | `src/app/[locale]` | Public pages |
-| `src/app/admin` | Dashboard, CRM, exports |
-| `src/app/api` | Form endpoints |
+| `src/app/admin` | Admin |
+| `src/app/api` | Form, click events, WhatsApp webhook |
+| `src/lib/wa-flow.ts` | The automated WhatsApp conversation (pure, tested) |
+| `src/lib/metrics.ts` | Replenishment dates, customer matching, funnel |
 | `src/lib/server` | Auth, storage, request protection (server only) |
 | `supabase/migrations` | Schema and access rules |
-
-To add a product category, update `PRODUCTS` and `PRODUCT_UNITS` in `src/lib/schemas.ts`, the labels in both content files and `src/lib/admin/i18n.ts`, the café form defaults, the CSV columns in the export route, and the SQL check constraints (new migration).
-
-## Before launch
-
-- Have the privacy notice reviewed by Saudi counsel, and add the registered entity details it needs.
-- Set the contact email.
-- Enable Turnstile and consider MFA for staff accounts.
-- Decide a retention period for invoices and inactive leads.

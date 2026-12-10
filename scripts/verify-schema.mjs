@@ -21,7 +21,8 @@ await db.exec(`
   alter table storage.objects enable row level security;
   grant usage on schema storage to anon, authenticated; grant all on storage.objects to anon, authenticated;
 `);
-await db.exec(readFileSync(new URL("../supabase/migrations/0001_init.sql", import.meta.url), "utf8"));
+for (const m of ["0001_init.sql", "0002_procurement.sql"])
+  await db.exec(readFileSync(new URL(`../supabase/migrations/${m}`, import.meta.url), "utf8"));
 
 const ADMIN = "00000000-0000-0000-0000-000000000001", OUTSIDER = "00000000-0000-0000-0000-000000000002";
 await db.exec(`insert into auth.users values ('${ADMIN}'), ('${OUTSIDER}'); insert into admin_users values ('${ADMIN}', 'staff@example.test');`);
@@ -87,5 +88,38 @@ await check("commission amount is computed and buckets are private", async () =>
 await check("deleting a café removes its requirements", async () => {
   await db.exec("insert into cafe_requirements (cafe_id,product,brand,monthly_qty,unit) select id,'cups','b',1,'carton' from cafes; delete from cafes;");
   assert.equal((await db.query("select * from cafe_requirements")).rows.length, 0);
+});
+const customer = `insert into customers (business_name, business_type, phone) values ('Test','restaurant','+966500000000') returning id`;
+await check("service role can record a lead, its conversation and events", async () => {
+  const [{ id }] = await as("service_role", null, customer);
+  const [inq] = await as("service_role", null, `insert into inquiries (customer_id, channel, categories, spend_band) values ('${id}','whatsapp','{eggs,dairy}','unknown') returning id`);
+  await as("service_role", null, `insert into wa_messages (inquiry_id, customer_id, direction, body, wa_id) values ('${inq.id}','${id}','in','hi','wamid.1')`);
+  await as("service_role", null, `insert into events (kind, customer_id, inquiry_id, utm_campaign) values ('whatsapp_inbound','${id}','${inq.id}','c1'), ('whatsapp_click', null, null, 'c1')`);
+});
+await check("anon and non-staff cannot read or write the new tables", async () => {
+  for (const t of ["customers", "inquiries", "wa_messages", "customer_orders", "order_items", "replenishments", "events"]) {
+    await denied("anon", null, `select * from ${t}`);
+    assert.equal((await as("authenticated", OUTSIDER, `select * from ${t}`)).length, 0, t);
+  }
+  await denied("anon", null, customer);
+  await denied("authenticated", OUTSIDER, customer);
+});
+await check("staff manage orders and replenishment", async () => {
+  const [{ id }] = await as("authenticated", ADMIN, "select id from customers limit 1");
+  const [o] = await as("authenticated", ADMIN, `insert into customer_orders (customer_id, reference, delivery_date, total_sar) values ('${id}','BO-1','2026-12-10',1180) returning id`);
+  await as("authenticated", ADMIN, `insert into order_items (order_id, customer_id, category, product_name, quantity, unit) values ('${o.id}','${id}','eggs','White eggs',20,'tray')`);
+  await as("authenticated", ADMIN, `insert into replenishments (customer_id, category, product_name, interval_days, last_delivery) values ('${id}','eggs','White eggs',7,'2026-12-10')`);
+  await as("authenticated", ADMIN, `insert into events (kind, customer_id, order_id) values ('order_confirmed','${id}','${o.id}')`);
+});
+await check("bad categories, units and event kinds are rejected", async () => {
+  await assert.rejects(db.query("update inquiries set categories='{coffee_beans}'"));
+  await assert.rejects(db.query("update order_items set unit='bag'"));
+  await assert.rejects(db.query("insert into events (kind) values ('page_view')"));
+});
+await check("deleting a customer removes its records and keeps anonymous events", async () => {
+  await db.exec("delete from customers");
+  for (const t of ["inquiries", "wa_messages", "customer_orders", "order_items", "replenishments"]) assert.equal((await db.query(`select * from ${t}`)).rows.length, 0, t);
+  assert.equal((await db.query("select * from events")).rows.length, 3);
+  assert.equal((await db.query("select * from events where customer_id is not null")).rows.length, 0);
 });
 console.log(`\n${n} checks passed`);

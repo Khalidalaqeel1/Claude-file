@@ -1,97 +1,71 @@
-import Link from "next/link";
-import { Bar, Empty, Head, Kind } from "@/components/admin/parts";
-import { label, pick } from "@/lib/admin/i18n";
-import { fmtDate, fmtNumber, fmtSar } from "@/lib/locale";
-import { demand, demandByProduct, overview } from "@/lib/metrics";
+import { Head, Stat } from "@/components/admin/parts";
+import { pick } from "@/lib/admin/i18n";
+import { fmtNumber, fmtSar } from "@/lib/locale";
+import { confirmedTotal, dueState, funnel, openInquiry, riyadhToday, sharedPhones } from "@/lib/metrics";
 import { adminLocale } from "@/lib/server/admin-locale";
-import { requireAdmin } from "@/lib/server/auth";
 import { sessionStore } from "@/lib/server/store";
 
-export default async function Page() {
-  await requireAdmin();
+export default async function Overview() {
   const locale = await adminLocale();
   const t = pick(locale);
   const db = await sessionStore();
-  const [cafes, reqs, suppliers, orders, commissions] = await Promise.all([
-    db.list("cafes"), db.list("cafe_requirements"), db.list("suppliers"), db.list("orders"), db.list("commissions"),
+  const [customers, inquiries, orders, plans, events] = await Promise.all([
+    db.list("customers"), db.list("inquiries"), db.list("customer_orders"), db.list("replenishments"), db.list("events"),
   ]);
-  const o = overview(cafes, orders, commissions);
-  const byProduct = demandByProduct(demand(cafes, reqs, orders));
-  const maxStage = Math.max(...o.stages.map((s) => s.count), 1);
+  const today = riyadhToday();
+  const month = `${today.slice(0, 7)}-01`;
+  const due = plans.map((p) => dueState(p, today).due);
+  const open = inquiries.filter(openInquiry);
+  const f = funnel(events, Date.now() - 30 * 86400_000);
   const n = (x: number) => fmtNumber(x, locale);
-  const big = "num t-2 mt-1";
 
   return (
     <>
-      <Head title={t(["Overview", "نظرة عامة"])} locale={locale} />
-      <dl className="grid grid-cols-2 border-s border-t border-ink/20 bg-white xl:grid-cols-4 [&>div]:border-e [&>div]:border-b [&>div]:border-ink/20 [&>div]:p-5">
-        <div><dt className="t-small">{t(["Registered cafés", "المقاهي المسجلة"])}</dt><dd className={big}>{n(o.cafes)}</dd></div>
-        <div><dt className="t-small">{t(["Total branches", "إجمالي الفروع"])}</dt><dd className={big}>{n(o.branches)}</dd></div>
-        <div><dt className="t-small">{t(["Supplier applications", "طلبات الموردين"])}</dt><dd className={big}>{n(suppliers.length)}</dd></div>
-        <div><dt className="t-small">{t(["New leads to contact", "عملاء جدد بانتظار التواصل"])}</dt><dd className={big}>{n(o.stages[0].count)}</dd></div>
-      </dl>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="border border-dashed border-forest/60 bg-white p-6">
-          <Kind kind="estimated" locale={locale} />
-          <h2 className="t-small mt-3">{t(["Estimated monthly purchasing volume", "حجم المشتريات الشهرية التقديري"])}</h2>
-          <p className={big}>{fmtSar(o.estimatedSpend, locale)}</p>
-          <p className="t-small mt-2 text-ink/70">{t(["Self-reported at registration. Not orders.", "كما أفادت به المقاهي عند التسجيل، وليست طلبات."])}</p>
-        </section>
-        <section className="border-2 border-forest bg-white p-6">
-          <Kind kind="confirmed" locale={locale} />
-          <h2 className="t-small mt-3">{t(["Confirmed orders, last 30 days", "الطلبات المؤكدة، آخر 30 يوماً"])}</h2>
-          <p className={big}>{fmtSar(o.confirmedSpend, locale)}</p>
-          <p className="t-small num mt-2 text-ink/70">{n(o.confirmedCount)} {t(["orders recorded", "طلب مسجل"])}</p>
-        </section>
+      <Head title={t(["Overview", "نظرة عامة"])} lead={t(["Every number opens the list behind it.", "كل رقم يفتح القائمة اللي وراه."])} locale={locale} />
+
+      <h2 className="t-3 mb-3">{t(["Needs attention", "يحتاج متابعة"])}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat href="/admin/customers?status=new" n={n(open.filter((i) => i.status === "new").length)} label={t(["New requests", "طلبات جديدة"])} tone="good" />
+        <Stat href="/admin/customers?handoff=1" n={n(open.filter((i) => i.handoff).length)} label={t(["Asked for a person", "طلبوا شخص من الفريق"])} tone="warn" />
+        <Stat href="/admin/customers?incomplete=1" n={n(open.filter((i) => !i.complete && !i.handoff).length)} label={t(["Unfinished WhatsApp chats", "محادثات واتساب غير مكتملة"])} />
+        <Stat href="/admin/customers?shared=1" n={n([...sharedPhones(customers).values()].reduce((x, g) => x + g.length, 0))} label={t(["Shared phone to review", "رقم مشترك يحتاج مراجعة"])} />
+        <Stat href="/admin/replenishment#overdue" n={n(due.filter((d) => d === "overdue").length)} label={t(["Replenishment overdue", "إعادة توريد متأخرة"])} tone="warn" />
+        <Stat href="/admin/replenishment#today" n={n(due.filter((d) => d === "today").length)} label={t(["Due today", "مستحقة اليوم"])} tone="good" />
+        <Stat href="/admin/replenishment#upcoming" n={n(due.filter((d) => d === "upcoming").length)} label={t(["Upcoming (14 days)", "قادمة (١٤ يوم)"])} />
+        <Stat href="/admin/customers" n={n(customers.filter((c) => !c.archived).length)} label={t(["Customers", "العملاء"])} />
       </div>
-      <div className="mt-10 grid gap-10 xl:grid-cols-2">
-        <section>
-          <h2 className="t-3 mb-4">{t(["Pipeline", "مسار العملاء"])}</h2>
-          <ul className="space-y-2.5">
-            {o.stages.map((s) => (
-              <li key={s.stage} className="grid grid-cols-[9rem_1fr_2.5rem] items-center gap-3">
-                <span className="t-small">{label(locale, s.stage)}</span>
-                <span className="block"><Bar value={s.count} max={maxStage} kind="confirmed" /></span>
-                <span className="num t-small text-end font-semibold">{n(s.count)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h2 className="t-3 mb-4">{t(["Commission", "العمولات"])}</h2>
-          <dl className="border-t border-ink/20">
-            {(["expected", "invoiced", "paid"] as const).map((k) => (
-              <div key={k} className="flex justify-between border-b border-ink/15 py-3"><dt>{label(locale, k)}</dt><dd className="num font-semibold">{fmtSar(o.commission[k], locale)}</dd></div>
-            ))}
-          </dl>
-        </section>
-        <section>
-          <h2 className="t-3 mb-4">{t(["Demand by product", "الطلب حسب المنتج"])}</h2>
-          {byProduct.length ? (
-            <table className="table bg-white">
-              <thead><tr><th>{t(["Product", "المنتج"])}</th><th><Kind kind="estimated" locale={locale} /> {t(["/ month", "/ شهر"])}</th><th><Kind kind="confirmed" locale={locale} /> {t(["30 days", "30 يوماً"])}</th></tr></thead>
-              <tbody>
-                {byProduct.map((p) => (
-                  <tr key={p.product + p.unit}><td>{label(locale, p.product)}</td><td className="num">{n(p.estimated)} {label(locale, p.unit)}</td><td className="num">{n(p.confirmed)} {label(locale, p.unit)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <Empty>{t(["No requirements yet.", "لا توجد احتياجات بعد."])}</Empty>}
-        </section>
-        <section>
-          <h2 className="t-3 mb-4">{t(["Latest registrations", "أحدث التسجيلات"])}</h2>
-          {cafes.length ? (
-            <ul className="border-t border-ink/20">
-              {cafes.slice(0, 6).map((c) => (
-                <li key={c.id} className="flex items-baseline justify-between gap-4 border-b border-ink/15 py-3">
-                  <Link href={`/admin/cafes/${c.id}`} className="font-semibold hover:underline">{c.cafe_name}</Link>
-                  <span className="t-small shrink-0 text-ink/70">{label(locale, c.stage)} · {fmtDate(c.created_at, locale)}</span>
-                </li>
+
+      <h2 className="t-3 mt-10 mb-3">{t(["Confirmed orders", "الطلبات المؤكدة"])}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat href="/admin/orders?status=confirmed" n={n(orders.filter((o) => o.status === "confirmed").length)} label={t(["Awaiting delivery", "بانتظار التوصيل"])} />
+        <Stat href="/admin/orders" n={fmtSar(confirmedTotal(orders, month), locale)} label={t(["This month (confirmed, SAR)", "هذا الشهر (مؤكد، ر.س)"])} tone="good" />
+      </div>
+      <p className="t-small mt-2 text-ink/65">{t(["Customer estimates are never counted here; they stay on each request.", "تقديرات العملاء ما تنحسب هنا، تبقى على كل طلب وارد."])}</p>
+
+      <h2 className="t-3 mt-10 mb-3">{t(["Last 30 days", "آخر ٣٠ يوم"])}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat href="/admin/customers?view=events&kind=whatsapp_click" n={n(f.clicks)} label={t(["WhatsApp clicks on the site", "ضغطات واتساب في الموقع"])} />
+        <Stat href="/admin/customers?channel=whatsapp" n={n(f.inbound)} label={t(["WhatsApp conversations started", "محادثات واتساب بدأت"])} />
+        <Stat href="/admin/customers?channel=website" n={n(f.submissions)} label={t(["Website requests", "طلبات من الموقع"])} />
+        <Stat href="/admin/orders" n={n(f.orders)} label={t(["Orders confirmed", "طلبات تأكدت"])} />
+      </div>
+      <p className="t-small mt-2 text-ink/65">{t(["A click only means WhatsApp was opened; a conversation counts once the first message arrives.", "الضغطة تعني فتح واتساب فقط، والمحادثة تنحسب لما توصل أول رسالة."])}</p>
+
+      {f.campaigns.length > 0 && (
+        <div className="mt-6 overflow-x-auto rounded-[4px] bg-white">
+          <table className="table text-sm">
+            <thead><tr><th>{t(["Campaign / source", "الحملة / المصدر"])}</th><th>{t(["Clicks", "ضغطات"])}</th><th>{t(["Conversations", "محادثات"])}</th><th>{t(["Website requests", "طلبات الموقع"])}</th><th>{t(["Orders", "طلبات مؤكدة"])}</th></tr></thead>
+            <tbody>
+              {f.campaigns.map(([k, r]) => (
+                <tr key={k || "-"}>
+                  <td>{k || <span className="text-ink/60">{t(["Direct / unknown", "مباشر / غير معروف"])}</span>}</td>
+                  <td className="num">{n(r.whatsapp_click)}</td><td className="num">{n(r.whatsapp_inbound)}</td><td className="num">{n(r.website_submission)}</td><td className="num">{n(r.order_confirmed)}</td>
+                </tr>
               ))}
-            </ul>
-          ) : <Empty>{t(["No cafés have registered yet.", "لم تسجل أي مقاهٍ بعد."])}</Empty>}
-        </section>
-      </div>
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }

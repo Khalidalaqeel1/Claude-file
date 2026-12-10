@@ -1,9 +1,6 @@
-import { QuickForm } from "@/components/forms/quick-form";
-import { metaFor, pageLocale, type PageProps } from "@/lib/site";
+import { notFound } from "next/navigation";
 
-export const generateMetadata = metaFor("join");
-
-export default async function Page({ params }: PageProps) {
-  const { d, locale } = await pageLocale(params);
-  return <QuickForm kind="cafe" locale={locale} f={d.form} />;
+// Replaced: redirected in next.config.ts.
+export default function Page() {
+  notFound();
 }

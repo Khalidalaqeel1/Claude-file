@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "BUYORA. Buy Together. Grow Together.";
+export const alt = "BUYORA. Dairy, eggs and poultry for food businesses.";
 
 const mark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#F5F4EC" fill-rule="evenodd" d="M2.5 4.4 8.3 0V9.72A8.2 8.2 0 1 1 8.3 21.88V24H2.5ZM13.8 11A4.8 4.8 0 1 0 13.8 20.6A4.8 4.8 0 1 0 13.8 11Z"/><circle cx="13.8" cy="15.8" r="3.1" fill="#D6F5A3"/></svg>`;
 
@@ -17,8 +17,8 @@ export default function Image() {
           buyora.
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 92, lineHeight: 1.06, letterSpacing: -4 }}>
-          <span>Buy Together.</span>
-          <span style={{ color: "#D6F5A3" }}>Grow Together.</span>
+          <span>Dairy, eggs, poultry.</span>
+          <span style={{ color: "#D6F5A3" }}>For food businesses.</span>
         </div>
       </div>
     ),

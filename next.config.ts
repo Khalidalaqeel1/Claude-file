@@ -24,6 +24,15 @@ const config: NextConfig = {
   reactStrictMode: true,
   turbopack: { root: __dirname },
   experimental: { serverActions: { bodySizeLimit: "1mb" } },
+  // Pages from the earlier café-membership site.
+  async redirects() {
+    const moved: [string, string][] = [["for-cafes", "cafes"], ["join", "request"], ["for-suppliers", ""], ["become-a-supplier", ""]];
+    return [
+      ...moved.map(([from, to]) => ({ source: `/:locale(en|ar)/${from}`, destination: `/:locale${to ? `/${to}` : ""}`, permanent: true })),
+      ...["pipeline", "cafes", "demand", "messages"].map((x) => ({ source: `/admin/${x}/:rest*`, destination: "/admin/customers", permanent: false })),
+      ...["suppliers", "quotations", "agreements", "commissions"].map((x) => ({ source: `/admin/${x}/:rest*`, destination: "/admin", permanent: false })),
+    ];
+  },
   async headers() {
     return [
       {
