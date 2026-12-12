@@ -31,7 +31,7 @@ No Supabase project is needed for development: data goes to `.local-data/`. `/ad
 
 A click is not a conversation: WhatsApp does not tell us who clicked, so campaign attribution for WhatsApp is counted on clicks. Unfinished conversations stay visible to staff.
 
-Without `NEXT_PUBLIC_WHATSAPP_NUMBER`, every WhatsApp button opens the website form instead.
+Without `NEXT_PUBLIC_WHATSAPP_NUMBER`, the buttons use the BUYORA business number set in `src/lib/wa.ts`.
 
 ## Deploy
 

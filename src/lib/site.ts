@@ -5,7 +5,7 @@ import { isLocale, type Locale } from "./locale";
 import type { Category, Sector } from "./schemas";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3240").replace(/\/$/, "");
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "buyora.food@gmail.com";
 export { WHATSAPP_NUMBER, waLink, waWebLink } from "./wa";
 
 export const SECTOR_PATH: Record<Sector, string> = { restaurant: "/restaurants", cafe: "/cafes", factory: "/food-production" };
