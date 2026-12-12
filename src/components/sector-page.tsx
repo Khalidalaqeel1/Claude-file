@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/dict";
 import type { Locale } from "@/lib/locale";
-import type { Category, Sector } from "@/lib/schemas";
+import { SECTOR_CATEGORIES, type Sector } from "@/lib/schemas";
 import { waProps } from "@/lib/server/wa-props";
 import { PRODUCT_PATH } from "@/lib/site";
 import { Arrow, Ctas, FinalCta, HowSteps, PageHeader, ProductVisual } from "./sections";
@@ -10,7 +10,7 @@ import { StickyWa } from "./site/wa-cta";
 export async function SectorPage({ d, locale, sector }: { d: Dict; locale: Locale; sector: Sector }) {
   const s = d.sector[sector];
   const wa = await waProps(locale, d, { sector });
-  const order = Object.keys(s.needs) as Category[];
+  const order = SECTOR_CATEGORIES[sector];
   return (
     <>
       <PageHeader title={s.title} lead={s.lead}>
@@ -19,7 +19,7 @@ export async function SectorPage({ d, locale, sector }: { d: Dict; locale: Local
       <section className="section">
         <div className="wrap">
           <h2 className="t-1">{d.sector.needsTitle}</h2>
-          <ul className="mt-10 grid gap-5 md:grid-cols-3">
+          <ul className={`mt-10 grid gap-5 ${order.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
             {order.map((c) => (
               <li key={c}>
                 <Link href={`/${locale}${PRODUCT_PATH(c)}`} className="group flex h-full flex-col overflow-hidden card">

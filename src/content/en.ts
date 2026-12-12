@@ -13,6 +13,7 @@ export const en = {
     restaurants: { title: "Supply for restaurants | BUYORA", description: "Poultry, eggs and dairy for restaurant kitchens in Riyadh, on a steady delivery schedule." },
     cafes: { title: "Supply for cafés | BUYORA", description: "Milk for drinks and eggs for baking, delivered regularly to cafés in Riyadh." },
     factories: { title: "Supply for food production facilities | BUYORA", description: "Larger volumes of dairy, eggs and poultry on a schedule that fits your production line." },
+    coffee: { title: "Coffee for cafés and businesses | BUYORA", description: "Coffee supply for cafés, restaurants and food production facilities in Riyadh." },
     dairy: { title: "Milk and dairy for businesses | BUYORA", description: "Milk and dairy supply for restaurants, cafés and food production facilities in Riyadh." },
     eggs: { title: "Eggs for businesses | BUYORA", description: "Egg supply for restaurants, cafés and food production facilities in Riyadh." },
     poultry: { title: "Poultry for businesses | BUYORA", description: "Poultry supply for restaurants, cafés and food production facilities in Riyadh." },
@@ -36,7 +37,7 @@ export const en = {
     },
     wa: {
       general: "Hi, I'd like to know BUYORA's supply options.",
-      product: { dairy: "Hi, I'd like to know BUYORA's dairy supply options.", eggs: "Hi, I'd like to know BUYORA's egg supply options.", poultry: "Hi, I'd like to know BUYORA's poultry supply options." },
+      product: { coffee: "Hi, I'd like to know BUYORA's coffee supply options.", dairy: "Hi, I'd like to know BUYORA's dairy supply options.", eggs: "Hi, I'd like to know BUYORA's egg supply options.", poultry: "Hi, I'd like to know BUYORA's poultry supply options." },
       sector: { restaurant: "Hi, I'd like to know BUYORA's supply options for my restaurant.", cafe: "Hi, I'd like to know BUYORA's supply options for my café.", factory: "Hi, I'd like to know BUYORA's supply options for my production facility." },
     },
     handoff: {
@@ -50,7 +51,7 @@ export const en = {
       tracked: "Your message",
     },
     sticky: { text: "Need supply for your business?", cta: "WhatsApp" },
-    categories: { dairy: "Milk and dairy", eggs: "Eggs", poultry: "Poultry" },
+    categories: { coffee: "Coffee", dairy: "Milk and dairy", eggs: "Eggs", poultry: "Poultry" },
     sectors: { restaurant: "Restaurant", cafe: "Café", factory: "Food production facility" },
     tagline: "Dairy, eggs and poultry for food businesses.",
     footerBlurb: "We supply restaurants, cafés and food production facilities in Riyadh.",
@@ -68,7 +69,6 @@ export const en = {
       title: "Milk, coffee, eggs and poultry supply for restaurants, cafés and food production",
       lead: "For cafés: coffee, milk and cups. For restaurants: dairy, eggs and poultry. One request, delivered on a steady schedule.",
       points: ["For cafés: coffee, milk and cups", "For restaurants: dairy, eggs and poultry", "Delivery within Riyadh, with a reminder before you run low"],
-      coffee: "Coffee",
       segments: { label: "Order by business", restaurant: "For your restaurant", cafe: "For your café", factory: "For your food factory" },
     },
     chat: {
@@ -105,7 +105,7 @@ export const en = {
       label: "BUYORA in numbers",
       stats: [
         { v: "250", plus: true, l: "Branches we serve" },
-        { v: "3", plus: false, l: "Categories: dairy, eggs, poultry" },
+        { v: "4", plus: false, l: "Categories: coffee, dairy, eggs, poultry" },
         { v: "1", plus: false, l: "Request covers all of them" },
         { v: "Riyadh", plus: false, l: "Where we deliver" },
       ],
@@ -113,11 +113,11 @@ export const en = {
       sfda: "SFDA licence",
       cr: "Commercial registration",
     },
-    categories: { title: "Three categories, done properly", lead: "We only list pack sizes we can confirm, and we tell you plainly where we deliver.", more: "See options" },
+    categories: { title: "Four categories, done properly", lead: "We only list pack sizes we can confirm, and we tell you plainly where we deliver.", more: "See options" },
     sectors: {
       title: "Who we work with",
       restaurant: "Poultry, eggs and dairy in steady weekly quantities.",
-      cafe: "Milk for drinks and eggs for baking, delivered regularly.",
+      cafe: "Coffee and milk for every cup, delivered regularly.",
       factory: "Larger volumes on a schedule that fits production.",
     },
     how: {
@@ -141,6 +141,7 @@ export const en = {
     others: "Other categories",
     whatsapp: "Ask about {name} on WhatsApp",
     form: "Request {name} online",
+    coffee: product("Coffee", "Coffee for cafés, restaurants and food production", "Coffee for your bar and your menu, delivered within Riyadh.", "Coffee beans", ["Coffee after the meal.", "Espresso and filter for every cup.", "Coffee for production runs."]),
     dairy: product("Milk and dairy", "Milk and dairy for restaurants, cafés and food production", "Fresh dairy for your menu and your production, delivered within Riyadh.", "Milk and dairy products", ["Cooking, sauces and desserts.", "Milk for coffee and drinks.", "Ingredients for production runs."]),
     eggs: product("Eggs", "Eggs for restaurants, cafés and food production", "Fresh eggs in confirmed packs, with weekly delivery within Riyadh.", "Trays of eggs", ["Breakfast and daily dishes.", "Baking, desserts and sandwiches.", "High-volume production on a schedule."]),
     poultry: product("Poultry", "Poultry for restaurants, cafés and food production", "Chilled poultry on a delivery schedule that suits your kitchen.", "Chilled poultry", ["Main dishes and daily prep.", "Sandwiches and light meals.", "Processing and ready meals."]),
@@ -148,7 +149,7 @@ export const en = {
   sector: {
     needsTitle: "What we supply you",
     restaurant: { title: "Supply for restaurants", lead: "Poultry, eggs and dairy in steady quantities, so your kitchen doesn't run short mid-week.", needs: { poultry: "Main dishes and daily prep.", eggs: "Breakfast and everyday dishes.", dairy: "Cooking, sauces and desserts." } },
-    cafe: { title: "Supply for cafés", lead: "Milk for every cup and eggs for your bakery counter, delivered on a regular schedule.", needs: { dairy: "Milk for coffee and drinks.", eggs: "Baking and desserts.", poultry: "Sandwiches and light meals." } },
+    cafe: { title: "Supply for cafés", lead: "Coffee and milk for every cup, delivered on a regular schedule.", needs: { coffee: "Espresso and filter for every cup.", dairy: "Milk for coffee and drinks." } },
     factory: { title: "Supply for food production facilities", lead: "Larger volumes of dairy, eggs and poultry, on a delivery plan that follows your production line.", needs: { eggs: "Baking and high-volume production.", dairy: "Ingredients for production runs.", poultry: "Processing and ready meals." } },
   },
   how: {
@@ -171,7 +172,7 @@ export const en = {
     title: "A supply partner for food businesses",
     lead: "BUYORA supplies milk and dairy, eggs and poultry to restaurants, cafés and food production facilities in Riyadh.",
     isTitle: "What we do",
-    is: ["Three categories, handled carefully", "Confirmed items and pack sizes before every order", "Regular delivery within Riyadh", "Reminders before you run low"],
+    is: ["Four categories, handled carefully", "Confirmed items and pack sizes before every order", "Regular delivery within Riyadh", "Reminders before you run low"],
     principlesTitle: "How we work",
     principles: [
       { t: "Clear numbers", d: "Your estimates stay estimates. Confirmed orders are recorded separately." },

@@ -57,8 +57,11 @@ test("WhatsApp flow: full qualification with the closing text", () => {
   assert.equal(r.state.step, "type");
   r = advance(r.state, { id: "type:cafe" });
   assert.equal(r.state.step, "categories");
-  r = advance(r.state, { id: "cat:dairy+eggs" });
-  assert.deepEqual(r.state.categories, ["dairy", "eggs"]);
+  // A café is offered coffee and milk only.
+  const rows = r.replies[0].kind === "list" ? r.replies[0].rows.map((x) => x.id) : [];
+  assert.deepEqual(rows, ["cat:coffee", "cat:dairy", "cat:coffee+dairy", "human"]);
+  r = advance(r.state, { id: "cat:coffee+dairy" });
+  assert.deepEqual(r.state.categories, ["coffee", "dairy"]);
   assert.equal(r.state.step, "quantity");
   r = advance(r.state, { id: "qty:unknown" });
   assert.equal(r.state.spend_band, "unknown");
@@ -76,6 +79,8 @@ test("WhatsApp flow: prefill skips known activity, typed answers, city skipped w
   r = advance(r.state, { text: "بيض ودجاج" }, true);
   assert.deepEqual(r.state.categories, ["eggs", "poultry"]);
   assert.deepEqual(parseCategories("ألبان وبيض"), ["dairy", "eggs"]);
+  assert.deepEqual(parseCategories("قهوة وحليب"), ["coffee", "dairy"]);
+  assert.deepEqual(parseCategories("كلها", "cafe"), ["coffee", "dairy"]);
   r = advance(r.state, { text: "٢٠ طبق بالأسبوع" }, true);
   assert.equal(r.state.quantity_note, "٢٠ طبق بالأسبوع");
   assert.equal(r.state.step, "done");

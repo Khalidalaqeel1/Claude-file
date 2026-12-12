@@ -5,7 +5,7 @@ export const pick = (l: Locale) => (s: L) => s[l === "ar" ? 1 : 0];
 
 /** Display names for stored enum values. */
 export const LABELS: Record<string, L> = {
-  dairy: ["Milk and dairy", "الألبان"], eggs: ["Eggs", "البيض"], poultry: ["Poultry", "الدواجن"],
+  coffee: ["Coffee", "القهوة"], dairy: ["Milk and dairy", "الألبان"], eggs: ["Eggs", "البيض"], poultry: ["Poultry", "الدواجن"],
   restaurant: ["Restaurant", "مطعم"], cafe: ["Café", "مقهى"], factory: ["Food production", "معمل إنتاج"],
   website: ["Website", "الموقع"], whatsapp: ["WhatsApp", "واتساب"], manual: ["Added by staff", "أضافه الفريق"],
   lt5k: ["Under SAR 5,000 / month", "أقل من ٥٬٠٠٠ ر.س شهريًا"], "5k_20k": ["SAR 5,000–20,000 / month", "٥٬٠٠٠–٢٠٬٠٠٠ ر.س شهريًا"], gt20k: ["Over SAR 20,000 / month", "أكثر من ٢٠٬٠٠٠ ر.س شهريًا"], unknown: ["Not known yet", "ما يدري حاليًا"],

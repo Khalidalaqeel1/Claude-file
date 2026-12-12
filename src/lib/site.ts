@@ -16,6 +16,7 @@ export const PATHS: Record<keyof Dict["meta"], string> = {
   restaurants: SECTOR_PATH.restaurant,
   cafes: SECTOR_PATH.cafe,
   factories: SECTOR_PATH.factory,
+  coffee: PRODUCT_PATH("coffee"),
   dairy: PRODUCT_PATH("dairy"),
   eggs: PRODUCT_PATH("eggs"),
   poultry: PRODUCT_PATH("poultry"),

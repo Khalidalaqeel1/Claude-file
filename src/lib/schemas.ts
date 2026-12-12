@@ -5,7 +5,7 @@ import { latinDigits } from "./calc";
 // Messages are keys into form.errors in the content files.
 
 export const CONSENT_VERSION = "2.0";
-export const CATEGORIES = ["dairy", "eggs", "poultry"] as const;
+export const CATEGORIES = ["coffee", "dairy", "eggs", "poultry"] as const;
 export const SECTORS = ["restaurant", "cafe", "factory"] as const;
 export const SPEND_BANDS = ["lt5k", "5k_20k", "gt20k", "unknown"] as const;
 export const UNITS = ["tray", "carton", "litre", "kg", "piece", "pack"] as const;
@@ -20,6 +20,13 @@ export type Unit = (typeof UNITS)[number];
 
 export const isCategory = (v: unknown): v is Category => (CATEGORIES as readonly unknown[]).includes(v);
 export const isSector = (v: unknown): v is Sector => (SECTORS as readonly unknown[]).includes(v);
+
+/** What each kind of business buys from us: cafés coffee and milk, kitchens and production dairy, eggs and poultry. */
+export const SECTOR_CATEGORIES: Record<Sector, readonly Category[]> = {
+  cafe: ["coffee", "dairy"],
+  restaurant: ["dairy", "eggs", "poultry"],
+  factory: ["dairy", "eggs", "poultry"],
+};
 
 /** Strips control characters and collapses whitespace on single-line text. */
 const clean = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").replace(/[ \t]+/g, " ").trim() : v);

@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category, type Sector, type SpendBand } from "./schemas";
+import { CATEGORIES, SECTOR_CATEGORIES, type Category, type Sector, type SpendBand } from "./schemas";
 import type { WaStep } from "./types";
 import { latinDigits } from "./calc";
 
@@ -43,13 +43,17 @@ const TYPES: Row[] = [
   { id: "type:factory", title: "معمل إنتاج غذائي" },
   HUMAN,
 ];
-const CAT_LABEL: Record<Category, string> = { dairy: "ألبان", eggs: "بيض", poultry: "دواجن" };
-// WhatsApp has no multi-select, so each combination is one row.
-const COMBOS: Category[][] = [["dairy"], ["eggs"], ["poultry"], ["dairy", "eggs"], ["dairy", "poultry"], ["eggs", "poultry"], ["dairy", "eggs", "poultry"]];
-const CATS: Row[] = [
-  ...COMBOS.map((c) => ({ id: `cat:${c.join("+")}`, title: c.length === 3 ? "الثلاثة كلها" : c.map((x) => CAT_LABEL[x]).join(" + ") })),
-  HUMAN,
-];
+const CAT_LABEL: Record<Category, string> = { coffee: "قهوة", dairy: "ألبان", eggs: "بيض", poultry: "دواجن" };
+// WhatsApp has no multi-select, so each combination of the business's products is one row, singles first.
+const combos = (cats: readonly Category[]): Category[][] =>
+  Array.from({ length: 2 ** cats.length - 1 }, (_, i) => cats.filter((_, j) => (i + 1) & (1 << j))).sort((a, b) => a.length - b.length);
+const catsFor = (sector?: Sector): Row[] => {
+  const all = sector ? SECTOR_CATEGORIES[sector] : CATEGORIES;
+  return [
+    ...combos(all).map((c) => ({ id: `cat:${c.join("+")}`, title: c.length === all.length && c.length > 2 ? "كلها" : c.map((x) => CAT_LABEL[x]).join(" + ") })),
+    HUMAN,
+  ];
+};
 const QTY: Row[] = [
   { id: "qty:lt5k", title: "أقل من 5,000 ر.س" },
   { id: "qty:5k_20k", title: "5,000 – 20,000 ر.س" },
@@ -69,10 +73,11 @@ export function parseSector(s?: string): Sector | undefined {
   return undefined;
 }
 
-export function parseCategories(s?: string): Category[] {
+export function parseCategories(s?: string, sector?: Sector): Category[] {
   const t = norm(s);
-  if (/الثلاث|كلها|الكل|all/.test(t)) return [...CATEGORIES];
+  if (/الثلاث|كلها|الكل|all/.test(t)) return [...(sector ? SECTOR_CATEGORIES[sector] : CATEGORIES)];
   const out: Category[] = [];
+  if (/قهوه|كوفي|اسبريسو|coffee|espresso/.test(t)) out.push("coffee");
   if (/البان|لبان|حليب|لبن|جبن|زبد|dairy|milk/.test(t)) out.push("dairy");
   if (/بيض|egg/.test(t)) out.push("eggs");
   if (/دواجن|دجاج|فراخ|poultry|chicken/.test(t)) out.push("poultry");
@@ -81,9 +86,9 @@ export function parseCategories(s?: string): Category[] {
 
 const wantsHuman = (inp: Input) => inp.id === "human" || /موظف|شخص|انسان|احد من الفريق|human|agent|person/.test(norm(inp.text));
 
-const ask = (step: WaStep, body: string = T[step as "type"]): Reply =>
+const ask = (step: WaStep, sector?: Sector, body: string = T[step as "type"]): Reply =>
   step === "type" ? { kind: "list", body, button: T.choose, rows: TYPES }
-  : step === "categories" ? { kind: "list", body, button: T.choose, rows: CATS }
+  : step === "categories" ? { kind: "list", body, button: T.choose, rows: catsFor(sector) }
   : step === "quantity" ? { kind: "list", body, button: T.choose, rows: QTY }
   : step === "city" ? { kind: "list", body, button: T.choose, rows: CITY }
   : { kind: "text", body: step === "human" ? T.human : T.done };
@@ -106,7 +111,7 @@ export function start(firstText: string | undefined, knownCity = false): { state
   if (cats.length === 1) s.product = cats[0];
   if (wantsHuman({ text: firstText })) return { state: { ...s, step: "human" }, replies: [ask("human")] };
   s.step = after(s, knownCity);
-  return { state: s, replies: [{ kind: "text", body: T.hello }, ask(s.step)] };
+  return { state: s, replies: [{ kind: "text", body: T.hello }, ask(s.step, s.business_type)] };
 }
 
 export function advance(state: FlowState, inp: Input, knownCity = false): { state: FlowState; replies: Reply[] } {
@@ -119,7 +124,7 @@ export function advance(state: FlowState, inp: Input, knownCity = false): { stat
     const v = id.startsWith("type:") ? (id.slice(5) as Sector) : parseSector(inp.text);
     if (v === "cafe" || v === "restaurant" || v === "factory") { s.business_type = v; ok = true; }
   } else if (s.step === "categories") {
-    const v = id.startsWith("cat:") ? (id.slice(4).split("+").filter((x) => (CATEGORIES as readonly string[]).includes(x)) as Category[]) : parseCategories(inp.text);
+    const v = id.startsWith("cat:") ? (id.slice(4).split("+").filter((x) => (CATEGORIES as readonly string[]).includes(x)) as Category[]) : parseCategories(inp.text, s.business_type);
     if (v.length) { s.categories = [...new Set(v)]; ok = true; }
   } else if (s.step === "quantity") {
     if (id.startsWith("qty:")) {
@@ -135,9 +140,9 @@ export function advance(state: FlowState, inp: Input, knownCity = false): { stat
     if (id === "city:riyadh") { s.city = "riyadh"; ok = true; }
     else if (inp.text?.trim()) { s.city = inp.text.trim().slice(0, 80); ok = true; }
   }
-  if (!ok) return { state: s, replies: [{ kind: "text", body: T.retry }, ask(s.step)] };
+  if (!ok) return { state: s, replies: [{ kind: "text", body: T.retry }, ask(s.step, s.business_type)] };
   s.step = after(s, knownCity);
-  return { state: s, replies: [ask(s.step)] };
+  return { state: s, replies: [ask(s.step, s.business_type)] };
 }
 
 /** Plain-text rendering of a reply, for the stored transcript. */

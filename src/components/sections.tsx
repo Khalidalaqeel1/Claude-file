@@ -8,6 +8,7 @@ import { CATEGORIES, SECTORS, type Category, type Sector } from "@/lib/schemas";
 import { PRODUCT_PATH, requestHref, SECTOR_PATH } from "@/lib/site";
 import { CREDENTIALS } from "@/lib/credentials";
 import { CountUp } from "./count-up";
+import { HeroPick, FloatCards, SectorToggles } from "./hero-pick";
 import { HeroViz } from "./hero-viz";
 import { HowTimeline } from "./how-steps";
 import { Reveal, Words } from "./motion";
@@ -38,6 +39,7 @@ export function Hero({ d, locale, wa }: P & { wa: Wa }) {
     <section id="hero" className="bg-white px-3 pt-3 md:px-5 md:pt-5">
       <div className="relative overflow-hidden rounded-[2rem] bg-paper md:rounded-[2.75rem]">
         <div aria-hidden="true" className="blob-drift pointer-events-none absolute -end-40 -top-40 size-[34rem] rounded-full bg-lime/45 blur-3xl" />
+        <HeroPick>
         <div className="wrap relative grid items-center gap-12 py-12 md:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:py-20">
           <div>
             <p className="eyebrow text-forest-3">{h.eyebrow}</p>
@@ -51,27 +53,20 @@ export function Hero({ d, locale, wa }: P & { wa: Wa }) {
               ))}
             </ul>
             <div className="mt-9"><Ctas d={d} locale={locale} wa={wa} dark={false} /></div>
-            <nav aria-label={h.segments.label} className="mt-7 flex flex-wrap gap-2">
-              {SECTORS.map((x) => (
-                <Link key={x} href={`/${locale}${SECTOR_PATH[x]}`} className="btn btn-sm bg-white text-ink shadow-[0_1px_2px_rgb(0_0_0/0.06)] ring-1 ring-ink/8 hover:bg-white hover:ring-forest/40">{h.segments[x]}<Arrow /></Link>
-              ))}
-            </nav>
+            <SectorToggles label={h.segments.label} names={d.common.sectors} products={d.common.categories} linkLabels={h.segments}
+              links={Object.fromEntries(SECTORS.map((x) => [x, `/${locale}${SECTOR_PATH[x]}`])) as Record<Sector, string>} />
           </div>
           <PhoneChat d={d} />
         </div>
+        </HeroPick>
       </div>
     </section>
   );
 }
 
-/** A phone showing how a request starts on WhatsApp, with the three categories floating around it. */
+/** A phone showing how a request starts on WhatsApp, with the products for the picked business type floating around it. */
 function PhoneChat({ d }: { d: Dict }) {
   const c = d.home.chat;
-  const float = ["-start-20 top-[12%]", "-end-20 top-[16%]", "-start-16 top-[52%]", "-end-16 bottom-[14%]"];
-  const cards = [
-    { img: "coffee", label: d.home.hero.coffee },
-    ...CATEGORIES.map((x) => ({ img: x, label: d.common.categories[x] })),
-  ];
   return (
     <figure className="relative mx-auto w-full max-w-[26rem]">
       <figcaption className="sr-only">{c.label}</figcaption>
@@ -90,13 +85,7 @@ function PhoneChat({ d }: { d: Dict }) {
           </ol>
         </div>
       </div>
-      {cards.map((x, i) => (
-        <div key={x.img} aria-hidden="true" className={`float-y absolute hidden items-center gap-2.5 rounded-2xl bg-white/90 p-2 pe-4 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.3)] ring-1 ring-black/5 backdrop-blur xl:flex ${float[i]}`} style={{ animationDelay: `${i * 1.2}s` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/images/products/${x.img}.webp`} alt="" className="size-11 rounded-xl object-cover" />
-          <span className="text-[0.85rem] font-semibold">{x.label}</span>
-        </div>
-      ))}
+      <FloatCards labels={d.common.categories} />
     </figure>
   );
 }
@@ -178,6 +167,7 @@ export function ProductVisual({ c, alt, className = "" }: { c: Category; alt: st
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={`/images/products/${file}`} alt={alt} loading="lazy" decoding="async" className={`aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-[1.04] ${className}`} />;
   const icon = {
+    coffee: "M40 52H84V78C84 88 76 96 66 96H58C48 96 40 88 40 78ZM84 58H92C98 58 98 74 92 74H84M54 26C50 32 58 36 54 42M68 26C64 32 72 36 68 42",
     dairy: "M52 26H76V34L82 44V98H46V44L52 34ZM52 34H76M46 58H82M56 74H72",
     eggs: "M64 22C78 22 88 48 88 64C88 82 77 94 64 94C51 94 40 82 40 64C40 48 50 22 64 22Z",
     poultry: "M34 82C34 58 48 40 70 40C86 40 96 52 96 66C86 66 82 62 78 58C68 66 54 72 46 82ZM46 82 36 92M42 76 30 80",
@@ -199,7 +189,7 @@ export function Categories({ d, locale }: P) {
           <h2 className="t-1"><Words text={k.title} /></h2>
           <p className="t-lead muted mx-auto mt-3 max-w-[50ch]">{k.lead}</p>
         </Reveal>
-        <ul className="mt-12 grid gap-5 md:grid-cols-3">
+        <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {CATEGORIES.map((c, i) => {
             const p = d.product[c];
             return (

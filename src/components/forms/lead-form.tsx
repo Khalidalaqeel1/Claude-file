@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Dict } from "@/lib/dict";
 import type { Locale } from "@/lib/locale";
-import { CATEGORIES, CITIES, leadSchema, normalizeMobile, SECTORS, type Category, type FieldErrors, type Sector } from "@/lib/schemas";
+import { CATEGORIES, CITIES, leadSchema, normalizeMobile, SECTOR_CATEGORIES, SECTORS, type Category, type FieldErrors, type Sector } from "@/lib/schemas";
 import { Symbol } from "../logo";
 import { attribution } from "../site/track";
 import { WaButton, type Wa } from "../site/wa-cta";
@@ -59,6 +59,13 @@ export function LeadForm({ d, locale, wa, product, sector }: { d: Dict; locale: 
     const next = { ...v, [k]: x };
     setV(next);
     if (errors[k]) setErrors((e) => ({ ...e, [k]: check(k, next) ?? "" }));
+  };
+  // The products on offer follow the business type: a café sees coffee and milk.
+  const shown = v.business_type ? SECTOR_CATEGORIES[v.business_type] : CATEGORIES;
+  const setType = (s: Sector) => {
+    const next = { ...v, business_type: s, categories: v.categories.filter((x) => SECTOR_CATEGORIES[s].includes(x)) };
+    setV(next);
+    if (errors.business_type) setErrors((e) => ({ ...e, business_type: check("business_type", next) ?? "" }));
   };
   const blur = (k: keyof V) => setErrors((e) => ({ ...e, [k]: check(k, v) ?? "" }));
   const err = (k: keyof V) => errText(f, errors[k] || undefined);
@@ -137,7 +144,7 @@ export function LeadForm({ d, locale, wa, product, sector }: { d: Dict; locale: 
             <legend className="field-label">{r.business_type}</legend>
             <div className="flex flex-wrap gap-2.5">
               {SECTORS.map((s) => (
-                <Chip key={s} type="radio" name="business_type" value={s} on={v.business_type === s} onChange={() => set("business_type", s)}>{c.sectors[s]}</Chip>
+                <Chip key={s} type="radio" name="business_type" value={s} on={v.business_type === s} onChange={() => setType(s)}>{c.sectors[s]}</Chip>
               ))}
             </div>
             {errors.business_type && <p id="bt-e" className="t-small mt-1.5 font-medium text-danger">{err("business_type")}</p>}
@@ -147,7 +154,7 @@ export function LeadForm({ d, locale, wa, product, sector }: { d: Dict; locale: 
             <legend className="field-label">{r.categories}</legend>
             <p id="cat-h" className="t-small -mt-1 mb-2.5 text-ink/70">{r.categoriesHint}{product ? ` ${r.preselected}` : ""}</p>
             <div className="flex flex-wrap gap-2.5">
-              {CATEGORIES.map((x) => (
+              {shown.map((x) => (
                 <Chip key={x} type="checkbox" name="categories" value={x} on={v.categories.includes(x)}
                   onChange={() => set("categories", v.categories.includes(x) ? v.categories.filter((y) => y !== x) : [...v.categories, x])}>
                   {c.categories[x]}
