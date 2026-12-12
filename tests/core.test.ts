@@ -150,7 +150,7 @@ test("CSV neutralises formulas and keeps Arabic", () => {
 test("Arabic and English copy have the same shape", () => {
   const shape = (o: unknown): unknown => (Array.isArray(o) ? o.map(shape) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, shape(v)])) : typeof o);
   assert.deepEqual(shape(ar), shape(en));
-  assert.equal(ar.home.hero.title, "توريد الألبان والبيض والدواجن للمطاعم والمقاهي والمعامل");
+  assert.equal(ar.home.hero.title, "توريد الحليب والقهوة والبيض والدواجن للمطاعم والمقاهي والمعامل");
   assert.equal(ar.common.cta.whatsapp, "ابدأ على واتساب");
   assert.equal(ar.common.cta.form, "أرسل طلبك من الموقع");
   assert.equal(ar.common.wa.general, "هلا، أبي أعرف خيارات التوريد من بايورا.");

@@ -28,7 +28,7 @@ const KEYS: (keyof V)[] = ["business_name", "mobile", "business_type", "categori
 
 function Chip({ on, children, ...rest }: { on: boolean; children: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[4px] border px-4 font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest ${on ? "border-forest bg-forest text-white" : "border-ink/25 bg-white hover:border-forest"}`}>
+    <label className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border px-4 font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest ${on ? "border-forest bg-forest text-white" : "border-ink/25 bg-white hover:border-forest"}`}>
       <input className="sr-only" checked={on} {...rest} />
       {on && <Check size={16} strokeWidth={3} className="text-lime" aria-hidden="true" />}
       {children}
@@ -99,7 +99,7 @@ export function LeadForm({ d, locale, wa, product, sector }: { d: Dict; locale: 
               <Link href={`/${locale}`} className="btn btn-line text-white">{r.home}</Link>
             </div>
           </div>
-          <div className="rounded-[4px] bg-white p-6 text-ink lg:col-span-6">
+          <div className="rounded-[1.75rem] bg-white p-6 text-ink lg:col-span-6">
             <h2 className="t-3">{r.summary}</h2>
             <dl className="mt-4 divide-y divide-ink/10">
               {rows.map(([k, x]) => (
@@ -125,7 +125,7 @@ export function LeadForm({ d, locale, wa, product, sector }: { d: Dict; locale: 
             <WaButton wa={wa} label={c.cta.whatsapp} className="btn btn-line text-forest" />
           </div>
         </div>
-        <form ref={form} noValidate onSubmit={onSubmit} className="rounded-[4px] bg-white p-5 md:p-8 lg:col-span-8">
+        <form ref={form} noValidate onSubmit={onSubmit} className="rounded-[1.75rem] bg-white p-5 md:p-8 lg:col-span-8">
           <div className="grid gap-6 md:grid-cols-2">
             <Field label={r.business_name} name="business_name" autoComplete="organization" value={v.business_name} maxLength={160}
               onChange={(e) => set("business_name", e.target.value)} onBlur={() => blur("business_name")} error={err("business_name")} />

@@ -1,4 +1,4 @@
-import { Categories, Coverage, FinalCta, Hero, HowSteps, Sectors } from "@/components/sections";
+import { Categories, Coverage, FinalCta, Hero, HowSteps, Sectors, Ticker, TrustBand } from "@/components/sections";
 import { StickyWa } from "@/components/site/wa-cta";
 import { waProps } from "@/lib/server/wa-props";
 import { metaFor, pageLocale, type PageProps } from "@/lib/site";
@@ -11,9 +11,11 @@ export default async function Page({ params }: PageProps) {
   return (
     <>
       <Hero {...p} wa={wa} />
+      <Ticker {...p} />
+      <TrustBand {...p} />
+      <HowSteps {...p} />
       <Categories {...p} />
       <Sectors {...p} />
-      <HowSteps {...p} />
       <Coverage {...p} />
       <FinalCta {...p} wa={wa} />
       <StickyWa wa={wa} text={p.d.common.sticky.text} cta={p.d.common.sticky.cta} />

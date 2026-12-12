@@ -22,7 +22,7 @@ export async function SectorPage({ d, locale, sector }: { d: Dict; locale: Local
           <ul className="mt-10 grid gap-5 md:grid-cols-3">
             {order.map((c) => (
               <li key={c}>
-                <Link href={`/${locale}${PRODUCT_PATH(c)}`} className="group flex h-full flex-col overflow-hidden rounded-[4px] border border-ink/12 bg-white transition-colors hover:border-forest">
+                <Link href={`/${locale}${PRODUCT_PATH(c)}`} className="group flex h-full flex-col overflow-hidden card">
                   <ProductVisual c={c} alt={d.product[c].photoAlt} />
                   <div className="p-6">
                     <h3 className="t-3">{d.common.categories[c]}</h3>

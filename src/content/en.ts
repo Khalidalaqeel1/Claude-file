@@ -9,7 +9,7 @@ const product = (name: string, title: string, lead: string, photoAlt: string, wh
 
 export const en = {
   meta: {
-    home: { title: "BUYORA | Dairy, eggs and poultry supply for restaurants, cafés and food production", description: "B2B supply of milk and dairy, eggs and poultry for restaurants, cafés and food production facilities in Riyadh. Start on WhatsApp or send a short request." },
+    home: { title: "BUYORA | Milk, coffee, eggs and poultry supply for restaurants, cafés and food production", description: "Supply of milk and dairy, coffee and cups, eggs and poultry for restaurants, cafés and food production facilities in Riyadh. Start on WhatsApp or send a short request." },
     restaurants: { title: "Supply for restaurants | BUYORA", description: "Poultry, eggs and dairy for restaurant kitchens in Riyadh, on a steady delivery schedule." },
     cafes: { title: "Supply for cafés | BUYORA", description: "Milk for drinks and eggs for baking, delivered regularly to cafés in Riyadh." },
     factories: { title: "Supply for food production facilities | BUYORA", description: "Larger volumes of dairy, eggs and poultry on a schedule that fits your production line." },
@@ -32,7 +32,7 @@ export const en = {
     cta: {
       whatsapp: "Start on WhatsApp",
       form: "Send your request online",
-      helper: "Opens a chat with a ready message. Choose your business type and the products you need.",
+      helper: "WhatsApp opens with your message already written. We then ask about your business and what you need.",
     },
     wa: {
       general: "Hi, I'd like to know BUYORA's supply options.",
@@ -53,7 +53,7 @@ export const en = {
     categories: { dairy: "Milk and dairy", eggs: "Eggs", poultry: "Poultry" },
     sectors: { restaurant: "Restaurant", cafe: "Café", factory: "Food production facility" },
     tagline: "Dairy, eggs and poultry for food businesses.",
-    footerBlurb: "B2B supply for restaurants, cafés and food production facilities in Riyadh.",
+    footerBlurb: "We supply restaurants, cafés and food production facilities in Riyadh.",
     footerNote: "Items, pack sizes and delivery dates are confirmed with you before every order.",
     rights: "All rights reserved.",
     privacy: "Privacy notice",
@@ -64,9 +64,25 @@ export const en = {
   },
   home: {
     hero: {
-      eyebrow: "B2B supply in Riyadh",
-      title: "Dairy, eggs and poultry supply for restaurants, cafés and food production",
-      lead: "Your needs pooled with other businesses, one request and a steady delivery schedule.",
+      eyebrow: "Supply for businesses in Riyadh",
+      title: "Milk, coffee, eggs and poultry supply for restaurants, cafés and food production",
+      lead: "For cafés: coffee, milk and cups. For restaurants: dairy, eggs and poultry. One request, delivered on a steady schedule.",
+      points: ["For cafés: coffee, milk and cups", "For restaurants: dairy, eggs and poultry", "Delivery within Riyadh, with a reminder before you run low"],
+      coffee: "Coffee",
+      segments: { label: "Order by business", restaurant: "For your restaurant", cafe: "For your café", factory: "For your food factory" },
+    },
+    chat: {
+      label: "Example: how a request starts on WhatsApp",
+      name: "BUYORA",
+      status: "Replies right away",
+      msgs: [
+        { me: true, t: "Hi, I'd like to know BUYORA's supply options." },
+        { me: false, t: "Hi! We'll help you find the right supply options. Just a few quick questions." },
+        { me: false, t: "What kind of business do you run?" },
+        { me: true, t: "Restaurant" },
+        { me: false, t: "Which products do you need?" },
+        { me: true, t: "All three" },
+      ],
     },
     viz: {
       alone: "On your own",
@@ -85,9 +101,21 @@ export const en = {
       note: "Illustration",
       alt: "A café, a restaurant and a food production facility pooling their orders through BUYORA to receive dairy, eggs and poultry.",
     },
-    categories: { title: "Three categories, done properly", lead: "We list confirmed pack sizes and real delivery coverage only.", more: "See options" },
+    trust: {
+      label: "BUYORA in numbers",
+      stats: [
+        { v: "250", plus: true, l: "Branches we serve" },
+        { v: "3", plus: false, l: "Categories: dairy, eggs, poultry" },
+        { v: "1", plus: false, l: "Request covers all of them" },
+        { v: "Riyadh", plus: false, l: "Where we deliver" },
+      ],
+      halal: "Halal",
+      sfda: "SFDA licence",
+      cr: "Commercial registration",
+    },
+    categories: { title: "Three categories, done properly", lead: "We only list pack sizes we can confirm, and we tell you plainly where we deliver.", more: "See options" },
     sectors: {
-      title: "Who we supply",
+      title: "Who we work with",
       restaurant: "Poultry, eggs and dairy in steady weekly quantities.",
       cafe: "Milk for drinks and eggs for baking, delivered regularly.",
       factory: "Larger volumes on a schedule that fits production.",
@@ -95,13 +123,13 @@ export const en = {
     how: {
       title: "How it works",
       steps: [
-        { t: "Get in touch", d: "On WhatsApp or with a short form. No account needed." },
-        { t: "We confirm your needs", d: "Business type, products and rough monthly quantity." },
+        { t: "Message us", d: "On WhatsApp or with a short form. You don't need an account." },
+        { t: "We learn what you need", d: "What your business does, which products, and roughly how much you use a month." },
         { t: "We deliver and follow up", d: "We confirm the order and delivery, and remind you before you run low." },
       ],
     },
-    coverage: { title: "Delivery coverage", body: "We deliver within Riyadh. Outside Riyadh? Mention your city in the request and we will tell you what is possible." },
-    final: { title: "Ready to start?" },
+    coverage: { title: "Where do we deliver?", body: "Within Riyadh. If you're in another city, mention it in your request and we'll tell you what we can do." },
+    final: { title: "Tell us what your kitchen needs." },
   },
   product: {
     crumbs: "Products",

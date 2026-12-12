@@ -90,15 +90,24 @@ function Flow({ together, vertical, rtl, v, animate }: { together: boolean; vert
           />
         ))}
       </g>
-      {/* Travelling dots on larger screens only: the phone version stays still once it settles. */}
-      {together && animate && !vertical && (
-        <g fill="#F5F4EC">
-          {paths.filter((p) => p.key % 3 === 1).map((p, i) => (
-            <circle key={p.key} r="3" opacity="0">
-              <animateMotion path={p.together} dur="4.2s" begin={`${1.5 + i * 0.6}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.4 1" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="4.2s" begin={`${1.5 + i * 0.6}s`} repeatCount="indefinite" />
-            </circle>
-          ))}
+      {/* Orders on the move: many dots run from each kitchen to its products, through Buyora when together. */}
+      {animate && (
+        <g key={together ? "together" : "alone"}>
+          {paths.flatMap((p) => {
+            const route = together ? p.together : p.alone;
+            const per = vertical ? 7 : 8;
+            const dur = together ? 3 : 4.2;
+            return Array.from({ length: per }, (_, q) => {
+              const begin = `${((p.key * 0.37 + (q * dur) / per) % dur).toFixed(2)}s`;
+              const lime = (p.key + q) % 3 === 0;
+              return (
+                <circle key={`${p.key}-${q}`} r={lime ? (vertical ? 2.6 : 3.2) : vertical ? 1.8 : 2.2} fill={lime ? "#D6F5A3" : "#F5F4EC"} opacity="0">
+                  <animateMotion path={route} dur={`${dur}s`} begin={begin} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.6 1" />
+                  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+                </circle>
+              );
+            });
+          })}
         </g>
       )}
       <m.g
@@ -127,6 +136,10 @@ function Flow({ together, vertical, rtl, v, animate }: { together: boolean; vert
 export function HeroViz({ v, rtl }: { v: V; rtl: boolean }) {
   const reduce = useReducedMotion();
   const [together, setTogether] = useState(false);
+  // The motion setting is only known in the browser: render the server's version first, then switch after mount.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const still = mounted && !!reduce;
   const touched = useRef(false);
 
   useEffect(() => {
@@ -136,14 +149,14 @@ export function HeroViz({ v, rtl }: { v: V; rtl: boolean }) {
   }, [reduce]);
 
   const pick = (x: boolean) => { touched.current = true; setTogether(x); };
-  const tab = (on: boolean) => `min-h-11 px-4 text-[0.9375rem] font-semibold transition-colors ${on ? "bg-lime text-forest" : "text-white/75 hover:text-white"}`;
+  const tab = (on: boolean) => `min-h-11 rounded-full px-4 text-[0.875rem] font-semibold transition-colors ${on ? "bg-lime text-forest" : "text-white/75 hover:text-white"}`;
 
   return (
     <div>
-      <div className="hidden md:block"><Flow together={together || !!reduce} vertical={false} rtl={rtl} v={v} animate={!reduce} /></div>
-      <div className="mx-auto max-w-[22rem] md:hidden"><Flow together={together || !!reduce} vertical rtl={rtl} v={v} animate={!reduce} /></div>
+      <div className="hidden md:block"><Flow together={together} vertical={false} rtl={rtl} v={v} animate={!still} /></div>
+      <div className="mx-auto max-w-[22rem] md:hidden"><Flow together={together} vertical rtl={rtl} v={v} animate={!still} /></div>
       <div className="mt-5 flex flex-col gap-3 border-t border-white/15 pt-4 lg:flex-row lg:items-center lg:gap-5">
-        <div role="group" aria-label={v.toggleLabel} className="flex self-start overflow-hidden rounded-[4px] border border-white/25">
+        <div role="group" aria-label={v.toggleLabel} className="flex self-start overflow-hidden rounded-full bg-white/10 p-1">
           <button type="button" aria-pressed={!together} onClick={() => pick(false)} className={tab(!together)}>{v.alone}</button>
           <button type="button" aria-pressed={together} onClick={() => pick(true)} className={tab(together)}>{v.together}</button>
         </div>

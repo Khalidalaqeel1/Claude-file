@@ -38,7 +38,7 @@ export function Header({ locale, c, wa }: { locale: Locale; c: Dict["common"]; w
 
   const item = (href: string, label: string) => (
     <Link key={href} href={`/${locale}${href}`} aria-current={rest === href ? "page" : undefined}
-      className={`px-3 py-2 text-[0.9375rem] font-medium whitespace-nowrap transition-colors hover:text-lime ${rest === href ? "text-lime" : "text-white/85"}`}>
+      className={`rounded-full px-3 py-2 text-[0.875rem] font-medium whitespace-nowrap transition-colors hover:bg-ink/5 hover:text-ink ${rest === href ? "bg-ink/6 text-ink" : "text-ink/70"}`}>
       {label}
     </Link>
   );
@@ -50,27 +50,27 @@ export function Header({ locale, c, wa }: { locale: Locale; c: Dict["common"]; w
       lang={other}
       aria-label={c.switchLabel}
       onClick={() => { document.cookie = `${LOCALE_COOKIE}=${other};path=/;max-age=31536000;samesite=lax`; }}
-      className="inline-flex min-h-11 items-center px-3 text-[0.9375rem] font-medium text-white/80 transition-colors hover:text-lime"
+      className="inline-flex min-h-11 items-center rounded-full px-3 text-[0.875rem] font-medium text-ink/70 transition-colors hover:text-ink"
     >
       {c.switchTo}
     </a>
   );
 
   return (
-    <header className="sticky top-0 z-50 bg-forest text-white">
-      <div className="wrap flex h-[4.5rem] items-center justify-between gap-6">
+    <header className="glass-white sticky top-0 z-50 text-ink shadow-[0_0.5px_0_rgb(0_0_0/0.1)]">
+      <div className="wrap flex h-16 items-center justify-between gap-6">
         <Link href={`/${locale}`} aria-label={locale === "ar" ? "بايورا" : "BUYORA"} className="py-2">
-          <Logo accent="var(--color-lime)" />
+          <Logo accent="var(--color-forest-3)" className="text-[1.35rem]" />
         </Link>
-        <nav aria-label={c.menu} className="hidden flex-1 items-center gap-1 lg:flex">
+        <nav aria-label={c.menu} className="hidden flex-1 items-center justify-center gap-1 lg:flex">
           {sectors.map(([h, l]) => item(h, l))}
           <details ref={products} className="relative">
-            <summary className={`flex items-center gap-1 px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:text-lime ${rest.startsWith("/products") ? "text-lime" : "text-white/85"}`}>
+            <summary className={`flex items-center gap-1 rounded-full px-3 py-2 text-[0.875rem] font-medium transition-colors hover:bg-ink/5 hover:text-ink ${rest.startsWith("/products") ? "bg-ink/6 text-ink" : "text-ink/70"}`}>
               {c.nav.products}<ChevronDown size={16} aria-hidden="true" />
             </summary>
-            <div className="absolute start-0 top-full mt-2 w-60 rounded-[4px] bg-white p-2 text-ink shadow-lg">
+            <div className="glass-light absolute start-0 top-full mt-3 w-60 rounded-[1.25rem] p-2 text-ink">
               {productLinks.map(([h, l]) => (
-                <Link key={h} href={`/${locale}${h}`} className="block rounded-[4px] px-3 py-2.5 font-medium hover:bg-paper">{l}</Link>
+                <Link key={h} href={`/${locale}${h}`} className="block rounded-xl px-3 py-2.5 font-medium hover:bg-black/5">{l}</Link>
               ))}
             </div>
           </details>
@@ -78,7 +78,7 @@ export function Header({ locale, c, wa }: { locale: Locale; c: Dict["common"]; w
         </nav>
         <div className="flex items-center gap-1">
           {language}
-          <WaButton wa={wa} label={c.cta.whatsapp} className="btn btn-lime btn-sm hidden sm:inline-flex" />
+          <WaButton wa={wa} label={c.cta.whatsapp} className="btn btn-forest btn-sm hidden sm:inline-flex" />
           <button
             ref={toggle}
             type="button"
@@ -92,14 +92,14 @@ export function Header({ locale, c, wa }: { locale: Locale; c: Dict["common"]; w
           </button>
         </div>
       </div>
-      <div id="mobile-menu" hidden={!open} className="fixed inset-x-0 top-[4.5rem] bottom-0 overflow-y-auto bg-forest lg:hidden">
+      <div id="mobile-menu" hidden={!open} className="fixed inset-x-0 top-16 bottom-0 overflow-y-auto bg-white lg:hidden">
         <nav aria-label={c.menu} className="wrap flex min-h-full flex-col pt-2 pb-8">
           {[...sectors, ...productLinks, ...after, ["/about", c.nav.about] as [string, string], ["/contact", c.nav.contact] as [string, string]].map(([href, label]) => (
-            <Link key={href} href={`/${locale}${href}`} aria-current={rest === href ? "page" : undefined} className="t-3 border-b border-white/15 py-4 aria-[current=page]:text-lime">
+            <Link key={href} href={`/${locale}${href}`} aria-current={rest === href ? "page" : undefined} className="t-3 border-b border-ink/10 py-4 aria-[current=page]:text-forest-3">
               {label}
             </Link>
           ))}
-          <WaButton wa={wa} label={c.cta.whatsapp} className="btn btn-lime mt-8" />
+          <WaButton wa={wa} label={c.cta.whatsapp} className="btn btn-forest mt-8" />
         </nav>
       </div>
     </header>

@@ -5,11 +5,12 @@
   --color-forest-2: #17392f;
   --color-forest-3: #24493d;
   --color-lime: #d6f5a3;
-  --color-paper: #f5f4ec;
-  --color-paper-2: #eae8dc;
-  --color-ink: #18211d;
+  --color-paper: #f5f5f7;
+  --color-paper-2: #e8e8ed;
+  --color-ink: #1d1d1f;
+  --color-secondary: #6e6e73;
   --color-danger: #a8321f;
-  --font-sans: var(--font-latin), var(--font-arabic), system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-latin), var(--font-arabic), system-ui, sans-serif;
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.1, 1);
 }
 
@@ -18,12 +19,13 @@
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 6rem; }
   body {
     font-family: var(--font-sans);
-    background: var(--color-paper);
+    /* White behind the sticky glass bar at the very top, paper below it. */
+    background: linear-gradient(#fff 0 4rem, var(--color-paper) 4rem);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  html[lang="ar"] { --font-sans: var(--font-arabic), var(--font-latin), system-ui, sans-serif; }
+  html[lang="ar"] { --font-sans: -apple-system, BlinkMacSystemFont, var(--font-arabic), var(--font-latin), system-ui, sans-serif; }
   ::selection { background: var(--color-lime); color: var(--color-forest); }
   :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   button, [role="button"], select, summary { cursor: pointer; }
@@ -39,12 +41,12 @@
    slightly smaller optical size than Latin at display sizes. */
 @layer components {
   .wrap { width: 100%; max-width: 84rem; margin-inline: auto; padding-inline: clamp(1.25rem, 4vw, 3rem); }
-  .t-hero { font-size: clamp(2.5rem, 5.2vw, 4.75rem); line-height: 1.04; letter-spacing: -0.045em; font-weight: 600; text-wrap: balance; }
-  .t-1 { font-size: clamp(2.1rem, 4.4vw, 3.9rem); line-height: 1.06; letter-spacing: -0.038em; font-weight: 600; text-wrap: balance; }
-  .t-2 { font-size: clamp(1.6rem, 2.6vw, 2.4rem); line-height: 1.14; letter-spacing: -0.03em; font-weight: 600; text-wrap: balance; }
+  .t-hero { font-size: clamp(2.75rem, 6vw, 5.5rem); line-height: 1.05; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
+  .t-1 { font-size: clamp(2.1rem, 4.4vw, 3.5rem); line-height: 1.08; letter-spacing: -0.025em; font-weight: 700; text-wrap: balance; }
+  .t-2 { font-size: clamp(1.6rem, 2.6vw, 2.25rem); line-height: 1.14; letter-spacing: -0.02em; font-weight: 700; text-wrap: balance; }
   .t-3 { font-size: clamp(1.15rem, 1.5vw, 1.35rem); line-height: 1.3; letter-spacing: -0.018em; font-weight: 600; }
   .t-lead { font-size: clamp(1.05rem, 1.35vw, 1.25rem); line-height: 1.55; letter-spacing: -0.008em; text-wrap: pretty; }
-  .t-body { font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+  .t-body { font-size: 1.0625rem; line-height: 1.55; text-wrap: pretty; }
   .t-small { font-size: 0.875rem; line-height: 1.5; }
   .num { font-variant-numeric: tabular-nums; }
 
@@ -56,24 +58,35 @@
   html[lang="ar"] .t-body { line-height: 1.8; }
   html[lang="ar"] .t-small { line-height: 1.7; }
 
-  .section { padding-block: clamp(4.5rem, 9vw, 8.5rem); }
+  .section { padding-block: clamp(4.5rem, 8vw, 7.5rem); }
+  .eyebrow { font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; }
+  .muted { color: var(--color-secondary); }
+
+  /* Content layer: plain grouped cards, no borders (HIG: standard materials for content). */
+  .card { background: #fff; border-radius: 1.75rem; transition: transform 0.4s var(--ease-out-soft), box-shadow 0.4s var(--ease-out-soft); }
+  a.card:hover, .card-hover:hover { transform: translateY(-4px) scale(1.005); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.22); }
+
+  /* Functional layer: Liquid Glass-style bars and popovers, used sparingly. */
+  .glass-dark { background: color-mix(in srgb, var(--color-forest) 72%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+  .glass-light { background: rgb(255 255 255 / 0.72); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 12px 40px -12px rgb(0 0 0 / 0.25); }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.7rem;
-    min-height: 3.25rem; padding: 0.6rem 1.5rem; border-radius: 4px;
-    font-weight: 600; font-size: 1rem; line-height: 1.3; white-space: nowrap;
-    transition: background-color 0.25s, color 0.25s, border-color 0.25s, border-radius 0.35s var(--ease-out-soft);
+    min-height: 3.25rem; padding: 0.6rem 1.6rem; border-radius: 9999px;
+    font-weight: 600; font-size: 1.0625rem; line-height: 1.3; white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
   }
-  /* The symbol's quarter-round, used as the hover gesture. */
-  .btn:hover { border-start-end-radius: 1.6rem; }
-  .btn:disabled { opacity: 0.6; border-radius: 4px; }
-  .btn-sm { min-height: 2.75rem; padding: 0.4rem 1.15rem; font-size: 0.9375rem; }
+  /* Capsule buttons (HIG: prefer capsule shapes in a horizontal row); a gentle press instead of a shape change. */
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; transform: none; }
+  .btn-sm { min-height: 2.75rem; padding: 0.4rem 1.1rem; font-size: 0.9375rem; }
+  .btn-xs { min-height: 2rem; padding: 0.25rem 0.9rem; font-size: 0.8125rem; }
   .btn-lime { background: var(--color-lime); color: var(--color-forest); }
-  .btn-lime:hover { background: #fff; }
+  .btn-lime:hover { background: #e4fbbd; }
   .btn-forest { background: var(--color-forest); color: #fff; }
   .btn-forest:hover { background: var(--color-forest-3); }
-  .btn-line { border: 1px solid currentColor; }
-  .btn-line:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+  .btn-line { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .btn-line:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
 
   .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; transition: text-underline-offset 0.2s; }
   .link:hover { text-underline-offset: 0.18em; }
@@ -81,7 +94,7 @@
   .field-label { display: block; font-weight: 600; font-size: 0.9375rem; margin-bottom: 0.5rem; }
   .field {
     width: 100%; min-height: 3.25rem; padding: 0.7rem 0.95rem; font-size: 1rem;
-    background: #fff; border: 1px solid color-mix(in srgb, var(--color-ink) 30%, transparent); border-radius: 4px;
+    background: #fff; border: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent); border-radius: 0.75rem;
     transition: border-color 0.2s, box-shadow 0.2s;
   }
   textarea.field { min-height: 7rem; line-height: 1.6; }
@@ -114,3 +127,31 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-forest) 55%, transparent);
 }
 .solid { background: var(--color-forest); }
+
+/* Hero phone: messages arrive one by one, category cards drift gently. */
+@keyframes chat-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.chat-in { animation: chat-in 0.45s var(--ease-out-soft, ease-out) both; }
+@keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.float-y { animation: float-y 6s ease-in-out infinite; }
+.glass-white { background: rgb(255 255 255 / 0.8); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+@keyframes blob-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-6%, 8%) scale(1.12); } }
+.blob-drift { animation: blob-drift 14s ease-in-out infinite; }
+.blob-drift-2 { animation: blob-drift 18s ease-in-out infinite reverse; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes marquee-rtl { to { transform: translateX(50%); } }
+.marquee { animation: marquee 38s linear infinite; }
+[dir="rtl"] .marquee { animation-name: marquee-rtl; }
+.marquee:hover { animation-play-state: paused; }
+@keyframes typing-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.35; } 30% { transform: translateY(-4px); opacity: 1; } }
+.is-on .typing-dot { animation: typing-dot 1.2s ease-in-out infinite; transform-box: fill-box; }
+@keyframes tick-draw { 0% { stroke-dashoffset: 1; } 25%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.tick-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.is-on .tick-draw { animation: tick-draw 3.2s ease-in-out infinite; }
+@keyframes truck-drive { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+.is-on .truck-drive { animation: truck-drive 1.6s ease-in-out infinite; }
+@keyframes road-move { to { stroke-dashoffset: -24; } }
+.is-on .road-move { animation: road-move 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .chat-in, .float-y, .blob-drift, .blob-drift-2, .marquee, .typing-dot, .truck-drive, .road-move { animation: none !important; }
+  .tick-draw { stroke-dashoffset: 0; animation: none !important; }
+}
