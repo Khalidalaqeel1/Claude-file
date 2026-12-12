@@ -136,6 +136,10 @@ function Flow({ together, vertical, rtl, v, animate }: { together: boolean; vert
 export function HeroViz({ v, rtl }: { v: V; rtl: boolean }) {
   const reduce = useReducedMotion();
   const [together, setTogether] = useState(false);
+  // The motion setting is only known in the browser: render the server's version first, then switch after mount.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const still = mounted && !!reduce;
   const touched = useRef(false);
 
   useEffect(() => {
@@ -149,8 +153,8 @@ export function HeroViz({ v, rtl }: { v: V; rtl: boolean }) {
 
   return (
     <div>
-      <div className="hidden md:block"><Flow together={together || !!reduce} vertical={false} rtl={rtl} v={v} animate={!reduce} /></div>
-      <div className="mx-auto max-w-[22rem] md:hidden"><Flow together={together || !!reduce} vertical rtl={rtl} v={v} animate={!reduce} /></div>
+      <div className="hidden md:block"><Flow together={together} vertical={false} rtl={rtl} v={v} animate={!still} /></div>
+      <div className="mx-auto max-w-[22rem] md:hidden"><Flow together={together} vertical rtl={rtl} v={v} animate={!still} /></div>
       <div className="mt-5 flex flex-col gap-3 border-t border-white/15 pt-4 lg:flex-row lg:items-center lg:gap-5">
         <div role="group" aria-label={v.toggleLabel} className="flex self-start overflow-hidden rounded-full bg-white/10 p-1">
           <button type="button" aria-pressed={!together} onClick={() => pick(false)} className={tab(!together)}>{v.alone}</button>

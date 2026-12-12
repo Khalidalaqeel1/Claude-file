@@ -1,6 +1,6 @@
 "use client";
 import { m, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "framer-motion";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Looping drawing for each step; it only moves once its step is reached. */
 function StepIcon({ i }: { i: number }) {
@@ -39,7 +39,11 @@ function StepIcon({ i }: { i: number }) {
 /** The three steps, joined by a line that fills as the visitor scrolls through them. */
 export function HowTimeline({ steps }: { steps: { t: string; d: string }[] }) {
   const ref = useRef<HTMLOListElement>(null);
-  const reduce = useReducedMotion();
+  // Read the motion setting only after mount, so the server and first client render match.
+  const prefersReduced = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const reduce = mounted && !!prefersReduced;
   const n = steps.length;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 60%"] });
   const fill = useSpring(scrollYProgress, { stiffness: 110, damping: 28 });

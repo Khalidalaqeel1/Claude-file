@@ -9,7 +9,7 @@ const product = (name: string, title: string, lead: string, photoAlt: string, wh
 
 export const en = {
   meta: {
-    home: { title: "BUYORA | Dairy, eggs and poultry supply for restaurants, cafés and food production", description: "B2B supply of milk and dairy, eggs and poultry for restaurants, cafés and food production facilities in Riyadh. Start on WhatsApp or send a short request." },
+    home: { title: "BUYORA | Milk, coffee, eggs and poultry supply for restaurants, cafés and food production", description: "Supply of milk and dairy, coffee and cups, eggs and poultry for restaurants, cafés and food production facilities in Riyadh. Start on WhatsApp or send a short request." },
     restaurants: { title: "Supply for restaurants | BUYORA", description: "Poultry, eggs and dairy for restaurant kitchens in Riyadh, on a steady delivery schedule." },
     cafes: { title: "Supply for cafés | BUYORA", description: "Milk for drinks and eggs for baking, delivered regularly to cafés in Riyadh." },
     factories: { title: "Supply for food production facilities | BUYORA", description: "Larger volumes of dairy, eggs and poultry on a schedule that fits your production line." },
@@ -65,9 +65,10 @@ export const en = {
   home: {
     hero: {
       eyebrow: "Supply for businesses in Riyadh",
-      title: "Dairy, eggs and poultry supply for restaurants, cafés and food production",
-      lead: "Order all three in one request. We pool it with other businesses and deliver on a steady schedule.",
-      points: ["One request for dairy, eggs and poultry", "Delivery within Riyadh", "A reminder before you run low"],
+      title: "Milk, coffee, eggs and poultry supply for restaurants, cafés and food production",
+      lead: "For cafés: coffee, milk and cups. For restaurants: dairy, eggs and poultry. One request, delivered on a steady schedule.",
+      points: ["For cafés: coffee, milk and cups", "For restaurants: dairy, eggs and poultry", "Delivery within Riyadh, with a reminder before you run low"],
+      coffee: "Coffee",
       segments: { label: "Order by business", restaurant: "For your restaurant", cafe: "For your café", factory: "For your food factory" },
     },
     chat: {

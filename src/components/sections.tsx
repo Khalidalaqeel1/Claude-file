@@ -67,7 +67,11 @@ export function Hero({ d, locale, wa }: P & { wa: Wa }) {
 /** A phone showing how a request starts on WhatsApp, with the three categories floating around it. */
 function PhoneChat({ d }: { d: Dict }) {
   const c = d.home.chat;
-  const float = ["-start-20 top-[36%]", "-end-20 top-[16%]", "-end-16 bottom-[14%]"];
+  const float = ["-start-20 top-[12%]", "-end-20 top-[16%]", "-start-16 top-[52%]", "-end-16 bottom-[14%]"];
+  const cards = [
+    { img: "coffee", label: d.home.hero.coffee },
+    ...CATEGORIES.map((x) => ({ img: x, label: d.common.categories[x] })),
+  ];
   return (
     <figure className="relative mx-auto w-full max-w-[26rem]">
       <figcaption className="sr-only">{c.label}</figcaption>
@@ -86,11 +90,11 @@ function PhoneChat({ d }: { d: Dict }) {
           </ol>
         </div>
       </div>
-      {CATEGORIES.map((x, i) => (
-        <div key={x} aria-hidden="true" className={`float-y absolute hidden items-center gap-2.5 rounded-2xl bg-white/90 p-2 pe-4 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.3)] ring-1 ring-black/5 backdrop-blur xl:flex ${float[i]}`} style={{ animationDelay: `${i * 1.2}s` }}>
+      {cards.map((x, i) => (
+        <div key={x.img} aria-hidden="true" className={`float-y absolute hidden items-center gap-2.5 rounded-2xl bg-white/90 p-2 pe-4 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.3)] ring-1 ring-black/5 backdrop-blur xl:flex ${float[i]}`} style={{ animationDelay: `${i * 1.2}s` }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/images/products/${x}.webp`} alt="" className="size-11 rounded-xl object-cover" />
-          <span className="text-[0.85rem] font-semibold">{d.common.categories[x]}</span>
+          <img src={`/images/products/${x.img}.webp`} alt="" className="size-11 rounded-xl object-cover" />
+          <span className="text-[0.85rem] font-semibold">{x.label}</span>
         </div>
       ))}
     </figure>
