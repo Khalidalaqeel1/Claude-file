@@ -50,4 +50,4 @@ export async function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!api/|_next/|icon|robots.txt|sitemap.xml|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!api/|_next/|images/|icon|robots.txt|sitemap.xml|favicon.ico).*)"] };

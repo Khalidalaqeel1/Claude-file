@@ -38,7 +38,7 @@ export default async function Page({ params }: Props) {
             <p className="t-lead mt-4 max-w-[46ch] text-ink/80">{x.lead}</p>
             <div className="mt-7"><Ctas d={d} locale={locale} wa={wa} ctx={{ product }} dark={false} waLabel={name(k.whatsapp)} formLabel={name(k.form)} /></div>
           </div>
-          <ProductVisual c={product} alt={x.photoAlt} className="rounded-[4px]" />
+          <ProductVisual c={product} alt={x.photoAlt} className="rounded-[1.75rem]" />
         </div>
       </section>
 
@@ -55,7 +55,7 @@ export default async function Page({ params }: Props) {
                 </table>
               </div>
               <ul className="mt-6 space-y-3 md:hidden">
-                {x.formats.map((f) => <li key={f.item + f.size} className="rounded-[4px] border border-ink/15 p-4"><p className="font-semibold">{f.item}</p><p className="t-small mt-1 text-ink/70">{f.pack} · {f.size} · {f.delivery}</p></li>)}
+                {x.formats.map((f) => <li key={f.item + f.size} className="rounded-2xl bg-white p-4"><p className="font-semibold">{f.item}</p><p className="t-small mt-1 text-ink/70">{f.pack} · {f.size} · {f.delivery}</p></li>)}
               </ul>
             </>
           ) : (
@@ -70,7 +70,7 @@ export default async function Page({ params }: Props) {
           <ul className="mt-8 grid gap-5 md:grid-cols-3">
             {SECTORS.map((s) => (
               <li key={s}>
-                <Link href={`/${locale}${SECTOR_PATH[s]}`} className="block h-full rounded-[4px] border border-ink/12 bg-white p-6 transition-colors hover:border-forest">
+                <Link href={`/${locale}${SECTOR_PATH[s]}`} className="card block h-full p-6">
                   <h3 className="t-3">{d.sector[s].title}</h3>
                   <p className="t-body mt-2 text-ink/75">{x.who[s]}</p>
                 </Link>
